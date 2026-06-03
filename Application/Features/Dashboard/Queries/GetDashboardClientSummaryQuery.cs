@@ -106,10 +106,15 @@ public class GetDashboardClientSummaryQueryHandler : IRequestHandler<GetDashboar
         {
             int progress = activeOrder.OrderStatus.Name switch
             {
-                "Pendiente" => 10,
-                "En Reparación" => 50,
-                "En Pruebas" => 80,
-                "Listo para Entregar" => 90,
+                "Pendiente" => 5,
+                "Programada" => 10,
+                "DiagnosticoCompletado" => 25,
+                "EsperandoAprobacionCliente" => 35,
+                "EsperandoPago" => 40,
+                "EnProceso" => 60,
+                "EnEsperaPiezas" => 65,
+                "Completada" => 95,
+                "Entregada" => 100,
                 _ => 30
             };
 

@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Search, XCircle, CalendarClock, Clock, Tag } from '../../components/icons';
 
 export default function AdminAppointments() {
@@ -54,7 +54,7 @@ export default function AdminAppointments() {
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-black tracking-tight text-gray-900">Revisiones y Ã“rdenes</h2>
+          <h2 className="text-2xl font-black tracking-tight text-gray-900">Revisiones y Órdenes</h2>
           <p className="text-sm text-gray-500 font-medium">Visualiza y cancela las Revisiones agendadas.</p>
         </div>
         

@@ -1,4 +1,4 @@
-﻿import { Outlet, NavLink, useNavigate } from 'react-router-dom';
+import { Outlet, NavLink, useNavigate } from 'react-router-dom';
 import { LayoutDashboard, Users, Car, CalendarClock, Settings, LogOut, Package } from '../components/icons';
 import LanguageSwitcher from '../components/LanguageSwitcher';
 import NotificationDropdown from '../components/NotificationDropdown';
@@ -7,7 +7,7 @@ const navItems = [
   { to: '/admin/dashboard',       icon: <LayoutDashboard className="w-5 h-5" />, label: 'Dashboard' },
   { to: '/admin/usuarios',        icon: <Users className="w-5 h-5" />,           label: 'Gestión Usuarios' },
   { to: '/admin/vehiculos',       icon: <Car className="w-5 h-5" />,             label: 'Control Vehículos' },
-  { to: '/admin/Revisiones',           icon: <CalendarClock className="w-5 h-5" />,   label: 'Revisiones y Ã“rdenes' },
+  { to: '/admin/Revisiones',           icon: <CalendarClock className="w-5 h-5" />,   label: 'Revisiones y Órdenes' },
   { to: '/admin/inventario',      icon: <Package className="w-5 h-5" />,         label: 'Inventario' },
   { to: '/admin/configuracion',   icon: <Settings className="w-5 h-5" />,        label: 'Configuración' },
 ];

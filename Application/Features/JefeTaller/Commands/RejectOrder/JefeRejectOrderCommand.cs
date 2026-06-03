@@ -4,27 +4,27 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json.Serialization;
 
-namespace Application.Features.Recepcion.Commands;
+namespace Application.Features.JefeTaller.Commands.RejectOrder;
 
-public class ApproveOrderCommand : IRequest<Result<bool>>
+public class JefeRejectOrderCommand : IRequest<Result<bool>>
 {
     [JsonIgnore]
-    public int ReceptionistId { get; set; }
+    public int JefeTallerId { get; set; }
 
     public int ServiceOrderId { get; set; }
-    public int MechanicId { get; set; }
+    public string Reason { get; set; } = string.Empty;
 }
 
-public class ApproveOrderCommandHandler : IRequestHandler<ApproveOrderCommand, Result<bool>>
+public class JefeRejectOrderCommandHandler : IRequestHandler<JefeRejectOrderCommand, Result<bool>>
 {
     private readonly IApplicationDbContext _context;
 
-    public ApproveOrderCommandHandler(IApplicationDbContext context)
+    public JefeRejectOrderCommandHandler(IApplicationDbContext context)
     {
         _context = context;
     }
 
-    public async Task<Result<bool>> Handle(ApproveOrderCommand request, CancellationToken cancellationToken)
+    public async Task<Result<bool>> Handle(JefeRejectOrderCommand request, CancellationToken cancellationToken)
     {
         var order = await _context.ServiceOrders
             .Include(o => o.OrderStatus)
@@ -33,20 +33,10 @@ public class ApproveOrderCommandHandler : IRequestHandler<ApproveOrderCommand, R
         if (order == null) return Result<bool>.Failure("Orden no encontrada.");
         if (order.OrderStatus?.Name != "Pendiente") return Result<bool>.Failure("La orden no está en estado Pendiente.");
 
-        var mechanic = await _context.Users
-            .Include(u => u.UserRoles)
-                .ThenInclude(ur => ur.Role)
-            .FirstOrDefaultAsync(u => u.Id == request.MechanicId && u.IsActive, cancellationToken);
+        var canceladaStatus = await _context.OrderStatuses
+            .FirstOrDefaultAsync(os => os.Name == "Cancelada", cancellationToken);
 
-        if (mechanic == null || !mechanic.UserRoles.Any(ur => ur.Role.Name == "Mecanico"))
-            return Result<bool>.Failure("Mecánico no válido.");
-
-        var programadaStatus = await _context.OrderStatuses
-            .FirstOrDefaultAsync(os => os.Name == "Programada", cancellationToken);
-
-        order.MechanicId = request.MechanicId;
-        order.ReceptionistId = request.ReceptionistId;
-        order.OrderStatusId = programadaStatus!.Id;
+        order.OrderStatusId = canceladaStatus!.Id;
         order.LastModifiedAt = DateTime.UtcNow;
 
         _context.ServiceOrders.Update(order);
@@ -68,8 +58,8 @@ public class ApproveOrderCommandHandler : IRequestHandler<ApproveOrderCommand, R
                     _context.Notifications.Add(new Domain.Entities.Notification
                     {
                         UserId = clientUser.Id,
-                        Title = "Cita Confirmada",
-                        Message = $"Tu cita para el vehículo {vehicle!.LicensePlate ?? vehicle.VIN} ha sido confirmada y un mecánico ha sido asignado.",
+                        Title = "Revisión Rechazada",
+                        Message = $"Tu solicitud para el vehículo {vehicle!.LicensePlate ?? vehicle.VIN} ha sido rechazada por el siguiente motivo: {request.Reason}",
                         IsRead = false,
                         CreatedAt = DateTime.UtcNow
                     });

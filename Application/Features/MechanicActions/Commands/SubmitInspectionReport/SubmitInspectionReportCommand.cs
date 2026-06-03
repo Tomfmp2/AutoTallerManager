@@ -52,6 +52,8 @@ public class SubmitInspectionReportCommandHandler : IRequestHandler<SubmitInspec
             EstimatedHours = request.EstimatedHours
         };
         _context.ServiceOrderReports.Add(report);
+        
+        order.WorkPerformed = request.DiagnosticText;
 
         // Add Parts
         if (request.Parts != null && request.Parts.Any())
@@ -74,8 +76,8 @@ public class SubmitInspectionReportCommandHandler : IRequestHandler<SubmitInspec
             }
         }
 
-        // Cambiar estado a DiagnosticoCompletado
-        var status = await _context.OrderStatuses.FirstOrDefaultAsync(s => s.Name == "DiagnosticoCompletado", cancellationToken);
+        // Cambiar estado a EnRevision
+        var status = await _context.OrderStatuses.FirstOrDefaultAsync(s => s.Name == "EnRevision", cancellationToken);
         if (status != null)
         {
             order.OrderStatusId = status.Id;

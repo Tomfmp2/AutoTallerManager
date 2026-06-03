@@ -7,5 +7,6 @@ public class LoginResponseDto
     public int UserId { get; set; }
     public string Email { get; set; } = null!;
     public string RoleNombre { get; set; } = null!;
+    public string[] Specialties { get; set; } = Array.Empty<string>();
     public DateTime ExpirationTime { get; set; }
 }

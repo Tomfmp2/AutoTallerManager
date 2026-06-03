@@ -62,6 +62,7 @@ export default function Login() {
         localStorage.setItem('token', resData.token);
         localStorage.setItem('userEmail', resData.email);
         localStorage.setItem('userRole', resData.roleNombre);
+        localStorage.setItem('userSpecialties', JSON.stringify(resData.specialties || []));
         
         if (resData.roleNombre === 'Administrador' || resData.roleNombre === 'Admin') {
           navigate('/admin/dashboard');
@@ -96,6 +97,7 @@ export default function Login() {
           localStorage.setItem('token', data.token);
           localStorage.setItem('userEmail', data.email);
           localStorage.setItem('userRole', data.roleNombre);
+          localStorage.setItem('userSpecialties', JSON.stringify(data.specialties || []));
           
           if (data.roleNombre === 'Administrador' || data.roleNombre === 'Admin') {
             navigate('/admin/dashboard');

@@ -11,10 +11,20 @@ public class OrdenServicioDto
     public string TipoServicio { get; set; } = null!;
     public int AssignedMechanicId { get; set; }
     public string MecanicoNombre { get; set; } = null!;
-    public int Estado { get; set; }
+    public string Estado { get; set; } = null!;
     public DateTime FechaIngreso { get; set; }
     public DateTime EstimatedDeliveryDate { get; set; }
     public decimal MontoEstimado { get; set; }
     public string? Descripcion { get; set; }
     public DateTime CreatedAt { get; set; }
+    public DateTime? ActualStartDate { get; set; }
+    public List<OrdenServicioRepuestoDto> Repuestos { get; set; } = new();
+}
+
+public class OrdenServicioRepuestoDto
+{
+    public int PartId { get; set; }
+    public string Codigo { get; set; } = null!;
+    public string Descripcion { get; set; } = null!;
+    public int Cantidad { get; set; }
 }

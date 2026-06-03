@@ -19,6 +19,7 @@ import RecepDashboard from './pages/recepcion/RecepDashboard';
 import RecepAprobaciones from './pages/recepcion/RecepAprobaciones';
 import MechanicLayout from './layouts/MechanicLayout';
 import MechanicDashboard from './pages/mechanic/MechanicDashboard';
+import JefeTallerRevisiones from './pages/mechanic/JefeTallerRevisiones';
 import RecepClientes from './pages/recepcion/RecepClientes';
 import RecepVehiculos from './pages/recepcion/RecepVehiculos';
 import RecepCitas from './pages/recepcion/RecepCitas';
@@ -50,6 +51,7 @@ function App() {
           <Route path="/mecanico" element={<MechanicLayout />}>
             <Route index element={<Navigate to="dashboard" replace />} />
             <Route path="dashboard" element={<MechanicDashboard />} />
+            <Route path="revisiones" element={<JefeTallerRevisiones />} />
             <Route path="config" element={<div className="p-8 animate-fade-in"><div className="bg-white p-8 rounded-2xl shadow-sm border border-gray-100 text-center"><h2 className="text-2xl font-bold text-gray-800 mb-2">Configuración del Mecánico</h2><p className="text-gray-500">Este módulo se encuentra actualmente en desarrollo. Aquí podrás cambiar tu contraseña y preferencias de notificaciones.</p></div></div>} />
           </Route>
         </Route>

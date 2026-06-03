@@ -65,20 +65,24 @@ public class GenerateInvoiceCommandHandler : IRequestHandler<GenerateInvoiceComm
             Subtotal = laborCost
         });
 
+        var orderParts = await _context.ServiceOrderParts
+            .Include(p => p.Part)
+            .Where(p => p.ServiceOrderId == request.ServiceOrderId)
+            .ToListAsync(cancellationToken);
+
         // Agregar detalles de repuestos
-        foreach (var rp in diagnosticReport.ReportParts)
+        foreach (var op in orderParts)
         {
-            var part = await _context.Parts.FindAsync(new object[] { rp.PartId }, cancellationToken);
-            if (part != null)
+            if (op.Part != null)
             {
-                decimal rpTotal = rp.UnitPriceSnapshot * rp.Quantity;
+                decimal rpTotal = op.AppliedUnitPrice * op.Quantity;
                 partsCost += rpTotal;
                 
                 invoice.Details.Add(new InvoiceDetail
                 {
-                    Concept = $"Repuesto: {part.Description}",
-                    Quantity = rp.Quantity,
-                    UnitPrice = rp.UnitPriceSnapshot,
+                    Concept = $"Repuesto: {op.Part.Description}",
+                    Quantity = op.Quantity,
+                    UnitPrice = op.AppliedUnitPrice,
                     Subtotal = rpTotal
                 });
             }

@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   CheckCircle, XCircle, AlertCircle, Calendar, Wrench, FileText,
   DollarSign, ChevronDown, ChevronUp, Package, Clock, User, Search, ArrowDownUp
@@ -52,8 +52,6 @@ export default function RecepAprobaciones() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   
-  const [selectedMechanics, setSelectedMechanics] = useState<Record<number, string>>({});
-  const [rejectReasons, setRejectReasons] = useState<Record<number, string>>({});
   const [diagnosticReports, setDiagnosticReports] = useState<Record<number, DiagnosticReport | null>>({});
   const [expandedOrders, setExpandedOrders] = useState<Record<number, boolean>>({});
   const [submitting, setSubmitting] = useState<Record<number, boolean>>({});
@@ -131,36 +129,6 @@ export default function RecepAprobaciones() {
   useEffect(() => { fetchData(); }, [navigate]);
 
   const setSubmit = (id: number, val: boolean) => setSubmitting(prev => ({ ...prev, [id]: val }));
-
-  const handleApprove = async (orderId: number) => {
-    const mechanicId = selectedMechanics[orderId];
-    if (!mechanicId) { showMsg('err', 'Selecciona un mecánico para aprobar la orden.'); return; }
-    setSubmit(orderId, true);
-    try {
-      const res = await fetch(`${API}/api/recepcion/ordenes/${orderId}/aprobar`, {
-        method: 'POST', headers,
-        body: JSON.stringify({ mechanicId: Number(mechanicId) })
-      });
-      if (res.ok) { showMsg('ok', 'âœ… Revisión aprobada. Mecánico asignado y notificado.'); fetchData(); }
-      else { const e = await res.json(); showMsg('err', e.message || 'Error al aprobar.'); }
-    } catch { showMsg('err', 'Error de conexión.'); }
-    finally { setSubmit(orderId, false); }
-  };
-
-  const handleReject = async (orderId: number) => {
-    const reason = rejectReasons[orderId];
-    if (!reason) { showMsg('err', 'Ingresa un motivo de rechazo.'); return; }
-    setSubmit(orderId, true);
-    try {
-      const res = await fetch(`${API}/api/recepcion/ordenes/${orderId}/rechazar`, {
-        method: 'POST', headers,
-        body: JSON.stringify({ reason })
-      });
-      if (res.ok) { showMsg('ok', 'âŒ Revisión rechazada. Cliente notificado.'); fetchData(); }
-      else { const e = await res.json(); showMsg('err', e.message || 'Error al rechazar.'); }
-    } catch { showMsg('err', 'Error de conexión.'); }
-    finally { setSubmit(orderId, false); }
-  };
 
   const handleGenerateInvoice = async (orderId: number) => {
     setSubmit(orderId, true);
@@ -359,39 +327,10 @@ export default function RecepAprobaciones() {
                         </div>
                       )}
 
-                      <div className="flex flex-col sm:flex-row gap-3 mt-5 pt-5 border-t border-gray-100">
-                        <div className="flex-1 flex gap-2">
-                          <select
-                            value={selectedMechanics[order.id] || ''}
-                            onChange={e => setSelectedMechanics({ ...selectedMechanics, [order.id]: e.target.value })}
-                            className="flex-1 px-4 py-2.5 border border-gray-200 bg-gray-50 rounded-xl text-sm font-medium focus:ring-2 focus:ring-green-500/30 focus:border-green-300 outline-none transition-all"
-                          >
-                            <option value="">Asignar mecánico...</option>
-                            {mechanics.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
-                          </select>
-                          <button
-                            onClick={() => handleApprove(order.id)}
-                            disabled={!selectedMechanics[order.id] || submitting[order.id]}
-                            className="flex items-center gap-2 px-5 py-2.5 bg-green-600 hover:bg-green-700 disabled:bg-green-300 text-white rounded-xl text-sm font-bold transition-colors shrink-0 shadow-sm shadow-green-600/20"
-                          >
-                            <CheckCircle className="w-4 h-4" /> Aprobar
-                          </button>
-                        </div>
-                        <div className="flex gap-2">
-                          <input
-                            type="text"
-                            placeholder="Motivo rechazo..."
-                            value={rejectReasons[order.id] || ''}
-                            onChange={e => setRejectReasons({ ...rejectReasons, [order.id]: e.target.value })}
-                            className="flex-1 min-w-0 px-4 py-2.5 border border-gray-200 bg-gray-50 rounded-xl text-sm font-medium focus:ring-2 focus:ring-red-500/30 focus:border-red-300 outline-none transition-all"
-                          />
-                          <button
-                            onClick={() => handleReject(order.id)}
-                            disabled={!rejectReasons[order.id] || submitting[order.id]}
-                            className="flex items-center gap-2 px-5 py-2.5 bg-red-50 text-red-600 hover:bg-red-100 disabled:opacity-40 rounded-xl text-sm font-bold transition-colors shrink-0 border border-red-100"
-                          >
-                            <XCircle className="w-4 h-4" /> Rechazar
-                          </button>
+                      <div className="mt-5 pt-5 border-t border-gray-100">
+                        <div className="bg-amber-50 border border-amber-100 rounded-xl p-4 text-sm font-medium text-amber-700 flex items-center gap-3">
+                          <AlertCircle className="w-5 h-5 shrink-0" /> 
+                          <span>Esperando revisión y asignación por parte del Jefe de Taller...</span>
                         </div>
                       </div>
                     </div>
@@ -612,7 +551,7 @@ export default function RecepAprobaciones() {
                         <Wrench className="w-4 h-4 text-gray-400" />{order.vehicle || 'Vehículo'} Â· <span className="font-semibold">{order.licensePlate || order.vehiclePlaca}</span>
                       </p>
 
-                      {order.paymentStatus === 'AprobadaPorCliente' && order.invoiceId ? (
+                      {order.invoiceId ? (
                         <button
                           onClick={() => handleConfirmPayment(order.invoiceId!, order.id)}
                           disabled={submitting[order.id]}

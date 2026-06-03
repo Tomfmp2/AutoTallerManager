@@ -8,6 +8,8 @@ interface Order {
   fechaIngreso: string;
   estado: string;
   clienteNombre: string;
+  actualStartDate: string | null;
+  repuestos: { codigo: string; descripcion: string; cantidad: number }[];
 }
 
 interface Part {
@@ -49,6 +51,15 @@ export default function MechanicDashboard() {
   const [msg, setMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [existingDiagnostic, setExistingDiagnostic] = useState<ServiceOrderReport | null>(null);
   const [isDiagnosticExpanded, setIsDiagnosticExpanded] = useState(false);
+
+  // Extensión de tiempo
+  const [showExtensionModal, setShowExtensionModal] = useState(false);
+  const [extensionHours, setExtensionHours] = useState(1);
+  const [extensionReason, setExtensionReason] = useState('');
+
+  // Timer state
+  const [elapsed, setElapsed] = useState('');
+  const [timerStatus, setTimerStatus] = useState<'good' | 'warning' | 'danger'>('good');
 
   const token = localStorage.getItem('token');
   const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
@@ -111,6 +122,77 @@ export default function MechanicDashboard() {
       }
     } catch (e) {
       console.error(e);
+    }
+  };
+
+  useEffect(() => {
+    if (!selectedOrder?.actualStartDate || selectedOrder.estado !== 'EnProceso' || !existingDiagnostic) {
+      setElapsed('');
+      return;
+    }
+
+    const interval = setInterval(() => {
+      const start = new Date(selectedOrder.actualStartDate!).getTime();
+      const now = Date.now();
+      const diffMs = now - start;
+      const hours = Math.floor(diffMs / (1000 * 60 * 60));
+      const mins = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
+      const secs = Math.floor((diffMs % (1000 * 60)) / 1000);
+      setElapsed(`${hours.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`);
+
+      const estimatedMs = (existingDiagnostic.estimatedHours || 1) * 60 * 60 * 1000;
+      const ratio = diffMs / estimatedMs;
+      if (ratio > 0.9) setTimerStatus('danger');
+      else if (ratio > 0.75) setTimerStatus('warning');
+      else setTimerStatus('good');
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [selectedOrder, existingDiagnostic]);
+
+  const handleStartMaintenance = async () => {
+    if (!selectedOrder) return;
+    setSubmitting(true);
+    try {
+      const res = await fetch(`${API}/api/mechanic/${selectedOrder.id}/start`, { method: 'POST', headers });
+      if (res.ok) {
+        showMsg('ok', '▶️ Mantenimiento iniciado. ¡El tiempo corre!');
+        fetchOrders();
+        handleSelectOrder({ ...selectedOrder, actualStartDate: new Date().toISOString() });
+      } else {
+        const err = await res.json();
+        showMsg('err', err.message || 'Error al iniciar mantenimiento.');
+      }
+    } catch (e) {
+      showMsg('err', 'Error de conexión.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleRequestExtension = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedOrder) return;
+    setSubmitting(true);
+    try {
+      const res = await fetch(`${API}/api/mechanic/${selectedOrder.id}/extend`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ extraHours: extensionHours, reason: extensionReason })
+      });
+      if (res.ok) {
+        showMsg('ok', '⏳ Extensión de tiempo registrada.');
+        setShowExtensionModal(false);
+        setExtensionHours(1);
+        setExtensionReason('');
+        handleSelectOrder(selectedOrder);
+      } else {
+        const err = await res.json();
+        showMsg('err', err.message || 'Error al solicitar extensión.');
+      }
+    } catch (e) {
+      showMsg('err', 'Error de conexión.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -249,9 +331,8 @@ export default function MechanicDashboard() {
 
       {/* Toast */}
       {msg && (
-        <div className={`fixed top-6 right-6 z-50 px-5 py-3 rounded-xl font-semibold shadow-xl transition-all animate-fade-in ${
-          msg.type === 'ok' ? 'bg-emerald-500 text-white' : 'bg-red-500 text-white'
-        }`}>
+        <div className={`fixed top-6 right-6 z-50 px-5 py-3 rounded-xl font-semibold shadow-xl transition-all animate-fade-in ${msg.type === 'ok' ? 'bg-emerald-500 text-white' : 'bg-red-500 text-white'
+          }`}>
           {msg.text}
         </div>
       )}
@@ -276,11 +357,10 @@ export default function MechanicDashboard() {
               <button
                 key={o.id}
                 onClick={() => handleSelectOrder(o)}
-                className={`w-full text-left p-4 rounded-xl border-2 transition-all duration-200 group ${
-                  selectedOrder?.id === o.id
+                className={`w-full text-left p-4 rounded-xl border-2 transition-all duration-200 group ${selectedOrder?.id === o.id
                     ? 'border-blue-500 bg-blue-50/50 shadow-md'
                     : 'border-transparent bg-gray-50 hover:bg-gray-100 hover:border-gray-200'
-                }`}
+                  }`}
               >
                 <div className="flex justify-between items-start mb-2">
                   <span className="bg-gray-800 text-white text-xs font-bold px-2 py-0.5 rounded-md uppercase tracking-wider">{o.vehiclePlaca}</span>
@@ -290,11 +370,10 @@ export default function MechanicDashboard() {
                 <p className="text-xs text-gray-500 mt-1 flex items-center gap-1"><User className="w-3 h-3" />{o.clienteNombre}</p>
                 <p className="text-xs text-gray-400 mt-1 flex items-center gap-1"><Clock className="w-3 h-3" />{new Date(o.fechaIngreso).toLocaleDateString()}</p>
                 {o.estado && (
-                  <span className={`mt-2 inline-block text-xs font-semibold px-2 py-0.5 rounded-full ${
-                    o.estado === 'Programada' ? 'bg-yellow-100 text-yellow-700' :
-                    o.estado === 'EnProceso' ? 'bg-green-100 text-green-700' :
-                    'bg-gray-100 text-gray-600'
-                  }`}>{o.estado}</span>
+                  <span className={`mt-2 inline-block text-xs font-semibold px-2 py-0.5 rounded-full ${o.estado === 'Programada' ? 'bg-yellow-100 text-yellow-700' :
+                      o.estado === 'EnProceso' ? 'bg-green-100 text-green-700' :
+                        'bg-gray-100 text-gray-600'
+                    }`}>{o.estado}</span>
                 )}
               </button>
             ))}
@@ -330,7 +409,7 @@ export default function MechanicDashboard() {
                 {existingDiagnostic ? (
                   <div className="bg-white p-5 rounded-2xl border border-blue-100 shadow-sm overflow-hidden relative">
                     <div className="absolute top-0 left-0 w-1 h-full bg-blue-500"></div>
-                    <button 
+                    <button
                       onClick={() => setIsDiagnosticExpanded(!isDiagnosticExpanded)}
                       className="w-full flex items-center justify-between text-left pl-2 focus:outline-none"
                     >
@@ -343,7 +422,7 @@ export default function MechanicDashboard() {
                       </div>
                       {isDiagnosticExpanded ? <ChevronUp className="w-5 h-5 text-gray-400" /> : <ChevronDown className="w-5 h-5 text-gray-400" />}
                     </button>
-                    
+
                     {isDiagnosticExpanded && (
                       <div className="mt-4 bg-gray-50 border border-gray-100 rounded-xl p-4 space-y-3 animate-fade-in ml-2">
                         <div>
@@ -354,6 +433,27 @@ export default function MechanicDashboard() {
                           <span className="flex items-center gap-1 font-medium"><Clock className="w-4 h-4 text-blue-500" /> {existingDiagnostic.estimatedHours} h estimadas</span>
                           <span className="flex items-center gap-1 font-medium"><Calendar className="w-4 h-4 text-blue-500" /> {new Date(existingDiagnostic.createdAt).toLocaleDateString()}</span>
                         </div>
+
+                        {selectedOrder.repuestos && selectedOrder.repuestos.length > 0 && (
+                          <div className="pt-3 border-t border-gray-200 mt-2">
+                            <h4 className="text-sm font-semibold text-gray-700 flex items-center gap-1.5 mb-2">
+                              <Package className="w-4 h-4 text-purple-500" /> Repuestos asignados por el Jefe de Taller
+                            </h4>
+                            <div className="bg-white rounded-lg border border-purple-100 divide-y divide-purple-50">
+                              {selectedOrder.repuestos.map((r, i) => (
+                                <div key={i} className="flex justify-between p-2 text-sm">
+                                  <div className="flex items-center gap-2">
+                                    <span className="font-medium text-gray-800">{r.descripcion}</span>
+                                    <span className="text-xs text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded">{r.codigo}</span>
+                                  </div>
+                                  <div className="font-bold text-purple-700 flex items-center gap-1">
+                                    x{r.cantidad}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
@@ -486,70 +586,186 @@ export default function MechanicDashboard() {
                   </div>
                 )}
 
-                {/* ═══ ETAPA 2: AVANCES ═══ */}
-                <div className="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm relative overflow-hidden">
-                  <div className="absolute top-0 left-0 w-1 h-full bg-orange-400"></div>
-                  <div className="flex items-center gap-3 mb-4 pl-2">
-                    <div className="p-2 bg-orange-50 text-orange-500 rounded-lg"><Wrench className="w-5 h-5" /></div>
-                    <div>
-                      <h3 className="font-bold text-gray-800">Bitácora de Avances</h3>
-                      <p className="text-xs text-gray-500">Registra el progreso durante el mantenimiento</p>
+                {/* NUEVO FLUJO DE ESTADOS PARA EL MANTENIMIENTO */}
+                {existingDiagnostic && !['DiagnosticoCompletado', 'EsperandoPago', 'EnProceso', 'Completado', 'Entregado'].includes(selectedOrder.estado) ? (
+                  <div className="bg-purple-50 border-l-4 border-purple-400 p-5 rounded-r-xl shadow-sm animate-fade-in mt-4">
+                    <h4 className="text-purple-800 font-bold mb-1 flex items-center gap-2">
+                      <Clock className="w-5 h-5" /> Esperando revisión
+                    </h4>
+                    <p className="text-purple-700 text-sm">
+                      Una vez aprobado y pagado la revisión, podrás iniciar el mantenimiento.
+                    </p>
+                  </div>
+                ) : (selectedOrder.estado === 'DiagnosticoCompletado' || selectedOrder.estado === 'EsperandoPago') ? (
+                  <div className="bg-yellow-50 border-l-4 border-yellow-400 p-5 rounded-r-xl shadow-sm animate-fade-in">
+                    <h4 className="text-yellow-800 font-bold mb-1 flex items-center gap-2">
+                      <Clock className="w-5 h-5" /> Esperando confirmación de pago
+                    </h4>
+                    <p className="text-yellow-700 text-sm">
+                      No puedes iniciar el mantenimiento hasta que el cliente haya pagado la factura.
+                    </p>
+                  </div>
+                ) : selectedOrder.estado === 'EnProceso' && !selectedOrder.actualStartDate ? (
+                  <div className="bg-blue-50 border-l-4 border-blue-500 p-6 rounded-r-xl shadow-sm flex flex-col items-center justify-center animate-fade-in">
+                    <h4 className="text-blue-800 font-bold mb-2 text-lg">¡Todo listo para empezar!</h4>
+                    <p className="text-blue-700 text-sm mb-5 text-center max-w-md">
+                      El pago ha sido confirmado. Haz clic en el botón de abajo cuando vayas a empezar a trabajar en el vehículo. El tiempo estimado empezará a correr.
+                    </p>
+                    <button
+                      onClick={handleStartMaintenance}
+                      disabled={submitting}
+                      className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-full shadow-lg shadow-blue-200 transition-all transform hover:scale-105 active:scale-95 disabled:opacity-50 flex items-center gap-2"
+                    >
+                      <Play className="w-5 h-5" />
+                      {submitting ? 'Iniciando...' : 'Iniciar Mantenimiento'}
+                    </button>
+                  </div>
+                ) : selectedOrder.estado === 'EnProceso' && selectedOrder.actualStartDate ? (
+                  <div className="space-y-6 animate-fade-in">
+                    {/* Timer y Extensión */}
+                    <div className={`p-5 rounded-2xl border-2 flex items-center justify-between shadow-sm transition-colors ${timerStatus === 'good' ? 'bg-green-50 border-green-200' :
+                        timerStatus === 'warning' ? 'bg-yellow-50 border-yellow-300' :
+                          'bg-red-50 border-red-300'
+                      }`}>
+                      <div>
+                        <p className="text-sm font-semibold text-gray-500 mb-1 flex items-center gap-2">
+                          <Clock className={`w-4 h-4 ${timerStatus === 'good' ? 'text-green-500' :
+                              timerStatus === 'warning' ? 'text-yellow-600' :
+                                'text-red-500'
+                            }`} />
+                          Tiempo en Proceso
+                        </p>
+                        <div className={`text-3xl font-black font-mono tracking-tight ${timerStatus === 'good' ? 'text-green-700' :
+                            timerStatus === 'warning' ? 'text-yellow-700' :
+                              'text-red-700'
+                          }`}>
+                          {elapsed || '00:00:00'}
+                        </div>
+                        <p className="text-xs font-medium text-gray-400 mt-1">
+                          Límite estimado: {existingDiagnostic?.estimatedHours || 1}h
+                        </p>
+                      </div>
+                      <button
+                        onClick={() => setShowExtensionModal(true)}
+                        className="bg-white border-2 border-orange-200 text-orange-600 hover:bg-orange-50 font-bold py-2 px-4 rounded-xl text-sm transition-colors shadow-sm"
+                      >
+                        Solicitar Extensión
+                      </button>
+                    </div>
+
+                    {/* ═══ ETAPA 2: AVANCES ═══ */}
+                    <div className="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm relative overflow-hidden">
+                      <div className="absolute top-0 left-0 w-1 h-full bg-orange-400"></div>
+                      <div className="flex items-center gap-3 mb-4 pl-2">
+                        <div className="p-2 bg-orange-50 text-orange-500 rounded-lg"><Wrench className="w-5 h-5" /></div>
+                        <div>
+                          <h3 className="font-bold text-gray-800">Bitácora de Avances</h3>
+                          <p className="text-xs text-gray-500">Registra el progreso durante el mantenimiento</p>
+                        </div>
+                      </div>
+                      <form onSubmit={handleSubmitProgress} className="space-y-3 pl-2">
+                        <textarea
+                          required
+                          value={progressText}
+                          onChange={e => setProgressText(e.target.value)}
+                          rows={2}
+                          className="w-full border border-gray-200 bg-gray-50 rounded-xl p-3 text-sm focus:ring-2 focus:ring-orange-500 focus:border-transparent focus:bg-white transition-all resize-none"
+                          placeholder="¿Qué hiciste hasta ahora? (Ej: Aceite drenado y filtro reemplazado)"
+                        />
+                        <button
+                          type="submit"
+                          disabled={submitting}
+                          className="bg-orange-100 text-orange-700 px-5 py-2.5 rounded-xl text-sm font-bold hover:bg-orange-200 transition-colors disabled:opacity-60"
+                        >
+                          Guardar Avance
+                        </button>
+                      </form>
+                    </div>
+
+                    {/* ═══ ETAPA 3: FINALIZAR ═══ */}
+                    <div className="bg-white p-5 rounded-2xl border border-emerald-100 shadow-sm relative overflow-hidden">
+                      <div className="absolute top-0 left-0 w-1 h-full bg-emerald-500"></div>
+                      <div className="flex items-center gap-3 mb-4 pl-2">
+                        <div className="p-2 bg-emerald-100 text-emerald-600 rounded-lg"><CheckCircle className="w-5 h-5" /></div>
+                        <div>
+                          <h3 className="font-bold text-gray-800">Finalizar Mantenimiento</h3>
+                          <p className="text-xs text-gray-500">Emite el reporte final al completar el trabajo</p>
+                        </div>
+                      </div>
+                      <form onSubmit={handleFinish} className="space-y-3 pl-2">
+                        <textarea
+                          required
+                          value={finalReportText}
+                          onChange={e => setFinalReportText(e.target.value)}
+                          rows={3}
+                          className="w-full border border-gray-200 bg-white rounded-xl p-3 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all resize-none"
+                          placeholder="Conclusión final, observaciones o recomendaciones para el cliente..."
+                        />
+                        <button
+                          type="submit"
+                          disabled={submitting}
+                          className="w-full bg-gradient-to-r from-emerald-500 to-emerald-600 text-white py-4 rounded-xl font-bold shadow-lg shadow-emerald-200 hover:shadow-xl hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2 text-base disabled:opacity-60"
+                        >
+                          <CheckCircle className="w-5 h-5" />
+                          {submitting ? 'Enviando...' : 'Marcar Vehículo como Listo'}
+                        </button>
+                      </form>
                     </div>
                   </div>
-                  <form onSubmit={handleSubmitProgress} className="space-y-3 pl-2">
-                    <textarea
-                      required
-                      value={progressText}
-                      onChange={e => setProgressText(e.target.value)}
-                      rows={2}
-                      className="w-full border border-gray-200 bg-gray-50 rounded-xl p-3 text-sm focus:ring-2 focus:ring-orange-500 focus:border-transparent focus:bg-white transition-all resize-none"
-                      placeholder="¿Qué hiciste hasta ahora? (Ej: Aceite drenado y filtro reemplazado)"
-                    />
-                    <button
-                      type="submit"
-                      disabled={submitting}
-                      className="bg-orange-100 text-orange-700 px-5 py-2.5 rounded-xl text-sm font-bold hover:bg-orange-200 transition-colors disabled:opacity-60"
-                    >
-                      Guardar Avance
-                    </button>
-                  </form>
-                </div>
-
-                {/* ═══ ETAPA 3: FINALIZAR ═══ */}
-                <div className="bg-white p-5 rounded-2xl border border-emerald-100 shadow-sm relative overflow-hidden">
-                  <div className="absolute top-0 left-0 w-1 h-full bg-emerald-500"></div>
-                  <div className="flex items-center gap-3 mb-4 pl-2">
-                    <div className="p-2 bg-emerald-100 text-emerald-600 rounded-lg"><CheckCircle className="w-5 h-5" /></div>
-                    <div>
-                      <h3 className="font-bold text-gray-800">Finalizar Mantenimiento</h3>
-                      <p className="text-xs text-gray-500">Emite el reporte final al completar el trabajo</p>
-                    </div>
-                  </div>
-                  <form onSubmit={handleFinish} className="space-y-3 pl-2">
-                    <textarea
-                      required
-                      value={finalReportText}
-                      onChange={e => setFinalReportText(e.target.value)}
-                      rows={3}
-                      className="w-full border border-gray-200 bg-white rounded-xl p-3 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all resize-none"
-                      placeholder="Conclusión final, observaciones o recomendaciones para el cliente..."
-                    />
-                    <button
-                      type="submit"
-                      disabled={submitting}
-                      className="w-full bg-gradient-to-r from-emerald-500 to-emerald-600 text-white py-4 rounded-xl font-bold shadow-lg shadow-emerald-200 hover:shadow-xl hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2 text-base disabled:opacity-60"
-                    >
-                      <CheckCircle className="w-5 h-5" />
-                      {submitting ? 'Enviando...' : 'Marcar Vehículo como Listo'}
-                    </button>
-                  </form>
-                </div>
-
+                ) : null}
               </div>
             </div>
           )}
         </div>
       </div>
+
+      {/* Modal de Extensión */}
+      {showExtensionModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 animate-fade-in backdrop-blur-sm p-4">
+          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden" onClick={e => e.stopPropagation()}>
+            <div className="p-6 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
+              <h3 className="font-bold text-xl text-gray-800 flex items-center gap-2">
+                <Clock className="w-6 h-6 text-orange-500" /> Solicitar Extensión
+              </h3>
+              <button onClick={() => setShowExtensionModal(false)} className="p-2 hover:bg-gray-100 rounded-full transition-colors">
+                <X className="w-5 h-5 text-gray-400" />
+              </button>
+            </div>
+            <form onSubmit={handleRequestExtension} className="p-6 space-y-5">
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Horas Adicionales Necesarias</label>
+                <input
+                  type="number"
+                  min="1"
+                  required
+                  value={extensionHours}
+                  onChange={e => setExtensionHours(parseInt(e.target.value) || 1)}
+                  className="w-full border border-gray-200 bg-gray-50 rounded-xl p-3 text-sm focus:ring-2 focus:ring-orange-500 outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Motivo / Justificación</label>
+                <textarea
+                  required
+                  rows={3}
+                  value={extensionReason}
+                  onChange={e => setExtensionReason(e.target.value)}
+                  placeholder="Ej: Se descubrió que el rotor también está dañado y tomará más tiempo..."
+                  className="w-full border border-gray-200 bg-gray-50 rounded-xl p-3 text-sm focus:ring-2 focus:ring-orange-500 outline-none resize-none"
+                />
+              </div>
+              <div className="flex gap-3 pt-2">
+                <button type="button" onClick={() => setShowExtensionModal(false)} className="flex-1 px-4 py-3 bg-gray-100 text-gray-700 font-bold rounded-xl hover:bg-gray-200 transition-colors">
+                  Cancelar
+                </button>
+                <button type="submit" disabled={submitting} className="flex-1 px-4 py-3 bg-orange-500 text-white font-bold rounded-xl shadow-lg shadow-orange-200 hover:bg-orange-600 transition-all disabled:opacity-60 flex justify-center items-center gap-2">
+                  {submitting ? 'Enviando...' : 'Confirmar Extensión'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

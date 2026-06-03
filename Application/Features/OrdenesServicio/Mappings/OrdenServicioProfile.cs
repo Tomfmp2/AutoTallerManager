@@ -29,7 +29,7 @@ public class OrdenServicioProfile : Profile
                 src.Mechanic != null && src.Mechanic.Person != null
                     ? $"{src.Mechanic.Person.FirstName} {src.Mechanic.Person.LastName}".Trim()
                     : string.Empty))
-            .ForMember(dest => dest.Estado,            opt => opt.MapFrom(src => src.OrderStatusId))
+            .ForMember(dest => dest.Estado,            opt => opt.MapFrom(src => src.OrderStatus != null ? src.OrderStatus.Name : string.Empty))
             .ForMember(dest => dest.FechaIngreso,      opt => opt.MapFrom(src => src.EntryDate))
             .ForMember(dest => dest.EstimatedDeliveryDate, opt => opt.MapFrom(src =>
                 src.EstimatedDeliveryDate ?? DateTime.MinValue))
@@ -37,6 +37,14 @@ public class OrdenServicioProfile : Profile
                 src.ServiceType != null
                     ? (src.ServiceType.EstimatedDurationHours ?? 0) * src.ServiceType.PricePerHour
                     : 0))
-            .ForMember(dest => dest.Descripcion,       opt => opt.MapFrom(src => src.Observations));
+            .ForMember(dest => dest.ActualStartDate,   opt => opt.MapFrom(src => src.ActualStartDate))
+            .ForMember(dest => dest.Descripcion,       opt => opt.MapFrom(src => src.Observations))
+            .ForMember(dest => dest.Repuestos,         opt => opt.MapFrom(src => src.ServiceOrderParts));
+
+        CreateMap<ServiceOrderPart, OrdenServicioRepuestoDto>()
+            .ForMember(dest => dest.PartId, opt => opt.MapFrom(src => src.PartId))
+            .ForMember(dest => dest.Codigo, opt => opt.MapFrom(src => src.Part != null ? src.Part.Code : string.Empty))
+            .ForMember(dest => dest.Descripcion, opt => opt.MapFrom(src => src.Part != null ? src.Part.Description : string.Empty))
+            .ForMember(dest => dest.Cantidad, opt => opt.MapFrom(src => src.Quantity));
     }
 }

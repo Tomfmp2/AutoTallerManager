@@ -12,6 +12,7 @@ public class ServiceOrder : BaseEntity
     public DateTime EntryDate { get; set; } = DateTime.UtcNow;
     public DateTime? ScheduledDate { get; set; }
     public DateTime? EstimatedDeliveryDate { get; set; }
+    public DateTime? ActualStartDate { get; set; }
     public DateTime? ActualDeliveryDate { get; set; }
     public string? WorkPerformed { get; set; }
     public string? Observations { get; set; }

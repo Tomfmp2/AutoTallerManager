@@ -58,22 +58,7 @@ public class RecepcionController : ControllerBase
         return result.IsSuccess ? Ok(result.Value) : BadRequest(new { message = result.Error });
     }
 
-    [HttpPost("ordenes/{id:int}/aprobar")]
-    public async Task<IActionResult> ApproveOrder(int id, [FromBody] ApproveOrderRequest request)
-    {
-        var userId = GetUserId();
-        if (userId == null) return Unauthorized(new { message = "Usuario no identificado." });
 
-        var command = new ApproveOrderCommand
-        {
-            ServiceOrderId = id,
-            MechanicId = request.MechanicId,
-            ReceptionistId = userId.Value
-        };
-
-        var result = await _mediator.Send(command);
-        return result.IsSuccess ? Ok(new { message = "Orden aprobada y mecánico asignado." }) : BadRequest(new { message = result.Error });
-    }
 
     [HttpPost("ordenes/{id:int}/generar-factura")]
     public async Task<IActionResult> GenerateInvoice(int id)
@@ -95,31 +80,6 @@ public class RecepcionController : ControllerBase
         var result = await _mediator.Send(new GetActiveMechanicsQuery());
         return result.IsSuccess ? Ok(result.Value) : BadRequest(new { message = result.Error });
     }
-
-    [HttpPost("ordenes/{id:int}/rechazar")]
-    public async Task<IActionResult> RejectOrder(int id, [FromBody] RejectOrderRequest request)
-    {
-        var userId = GetUserId();
-        if (userId == null) return Unauthorized(new { message = "Usuario no identificado." });
-
-        var command = new RejectOrderCommand
-        {
-            ServiceOrderId = id,
-            Reason = request.Reason,
-            ReceptionistId = userId.Value
-        };
-
-        var result = await _mediator.Send(command);
-        return result.IsSuccess ? Ok(new { message = "Orden rechazada exitosamente." }) : BadRequest(new { message = result.Error });
-    }
 }
 
-public class ApproveOrderRequest
-{
-    public int MechanicId { get; set; }
-}
 
-public class RejectOrderRequest
-{
-    public string Reason { get; set; } = string.Empty;
-}

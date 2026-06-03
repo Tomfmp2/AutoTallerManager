@@ -31,7 +31,7 @@ public class GetPendingOrdersQueryHandler : IRequestHandler<GetPendingOrdersQuer
                         .ThenInclude(c => c!.Person)
             .Include(o => o.ServiceType)
             .Include(o => o.OrderStatus)
-            .Where(o => o.OrderStatus!.Name == "Pendiente")
+            .Where(o => o.OrderStatus!.Name == "Pendiente" || o.OrderStatus!.Name == "EnRevision" || o.OrderStatus!.Name == "EsperandoAprobacion")
             .OrderBy(o => o.EntryDate)
             .ToListAsync(cancellationToken);
 

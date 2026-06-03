@@ -34,9 +34,12 @@ public class GetAssignedOrdersQueryHandler : IRequestHandler<GetAssignedOrdersQu
             .Include(o => o.OrderStatus)
             .Include(o => o.Mechanic)
                 .ThenInclude(m => m!.Person)
+            .Include(o => o.ServiceOrderParts)
+                .ThenInclude(sop => sop.Part)
             .Where(o => o.MechanicId == request.MechanicId && 
                        (o.OrderStatus!.Name == "Programada" || 
                         o.OrderStatus.Name == "DiagnosticoCompletado" ||
+                        o.OrderStatus.Name == "EsperandoPago" ||
                         o.OrderStatus.Name == "EnProceso"))
             .OrderBy(o => o.EntryDate)
             .ToListAsync(cancellationToken);

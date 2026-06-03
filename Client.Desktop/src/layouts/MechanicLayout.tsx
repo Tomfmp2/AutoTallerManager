@@ -1,14 +1,11 @@
 import { Outlet, NavLink, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { LogOut, Wrench, Settings, Car } from 'lucide-react';
-import { useEffect } from 'react';
+import { LogOut, Wrench, Settings, Car, ClipboardList } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import LanguageSwitcher from '../components/LanguageSwitcher';
 import NotificationDropdown from '../components/NotificationDropdown';
 
-const navItems = [
-  { to: '/mecanico/dashboard', icon: <Wrench className="w-5 h-5" />, label: 'Dashboard' },
-  { to: '/mecanico/config', icon: <Settings className="w-5 h-5" />, label: 'Configuración' }
-];
+const API = 'http://localhost:5219';
 
 export default function MechanicLayout() {
   const { t } = useTranslation();
@@ -16,17 +13,64 @@ export default function MechanicLayout() {
   const email = localStorage.getItem('userEmail') || 'Mecánico';
   const displayName = email.includes('@') ? email.split('@')[0] : email;
 
+  const [isJefeTaller, setIsJefeTaller] = useState(false);
+
   useEffect(() => {
     const role = localStorage.getItem('userRole');
     if (role !== 'Mecanico' && role !== 'Mecánico' && role !== 'Admin' && role !== 'Administrador') {
       navigate('/login');
+      return;
     }
+
+    // Verificar si es Jefe de Taller desde localStorage primero (fast path)
+    // y luego verificar desde el backend (fuente de verdad)
+    const token = localStorage.getItem('token');
+    if (!token) { navigate('/login'); return; }
+
+    // Intentar desde localStorage primero
+    try {
+      const cached = JSON.parse(localStorage.getItem('userSpecialties') || '[]');
+      if (cached.length > 0) {
+        const isJefe = cached.some((s: string) =>
+          s.toLowerCase().includes('jefe')
+        );
+        setIsJefeTaller(isJefe);
+        return; // Si ya hay datos en cache, usarlos
+      }
+    } catch (_) {}
+
+    // Si no hay cache (sesión antigua), consultar el backend
+    fetch(`${API}/api/mechanic/my-specialties`, {
+      headers: { Authorization: `Bearer ${token}` }
+    })
+      .then(res => res.ok ? res.json() : [])
+      .then((data: string[]) => {
+        localStorage.setItem('userSpecialties', JSON.stringify(data));
+        const isJefe = data.some(s => s.toLowerCase().includes('jefe'));
+        setIsJefeTaller(isJefe);
+      })
+      .catch(() => {
+        // Fallback: si falla el endpoint, intentar con el endpoint de revisiones
+        // Si tiene acceso, es que es jefe. Si no, no es jefe.
+        fetch(`${API}/api/jefetaller/revisiones-nuevas`, {
+          headers: { Authorization: `Bearer ${token}` }
+        })
+          .then(res => { if (res.ok) setIsJefeTaller(true); })
+          .catch(() => {});
+      });
   }, [navigate]);
+
+  const navItems = [
+    { to: '/mecanico/dashboard', icon: <Wrench className="w-5 h-5" />, label: 'Dashboard' },
+    ...(isJefeTaller ? [{ to: '/mecanico/revisiones', icon: <ClipboardList className="w-5 h-5" />, label: 'Revisiones Pendientes' }] : []),
+    { to: '/mecanico/config', icon: <Settings className="w-5 h-5" />, label: 'Configuración' }
+  ];
 
   const handleLogout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('userRole');
     localStorage.removeItem('userEmail');
+    localStorage.removeItem('userSpecialties');
     navigate('/login');
   };
 

@@ -36,6 +36,8 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, Result<LoginRes
                     .ThenInclude(e => e.EmailDomain)
             .Include(u => u.UserRoles)
                 .ThenInclude(ur => ur.Role)
+            .Include(u => u.UserSpecialties)
+                .ThenInclude(us => us.MechanicSpecialty)
             .Where(u => u.IsActive)
             .FirstOrDefaultAsync(u =>
                 u.Person != null &&
@@ -60,12 +62,19 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, Result<LoginRes
         user.LastLoginDate = DateTime.UtcNow;
         await _db.SaveChangesAsync(cancellationToken);
 
+        var specialties = user.UserSpecialties
+            .Where(us => us.MechanicSpecialty != null)
+            .Select(us => us.MechanicSpecialty!.Name)
+            .ToArray();
+
         return Result<LoginResponseDto>.Success(new LoginResponseDto
         {
             Token          = token,
             RefreshToken   = refreshToken,
             Email          = request.Email,
+            UserId         = user.Id,
             RoleNombre     = roleName,
+            Specialties    = specialties,
             ExpirationTime = DateTime.UtcNow.AddMinutes(60)
         });
     }

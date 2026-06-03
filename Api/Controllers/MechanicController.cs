@@ -3,9 +3,11 @@ using Application.Features.MechanicActions.Commands.SubmitProgressReport;
 using Application.Features.MechanicActions.Commands.CompleteMaintenance;
 using Application.Features.MechanicActions.Queries.GetAssignedOrders;
 using Application.Features.MechanicActions.Queries.GetOrderReports;
+using Application.Abstractions;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
 
 namespace Api.Controllers;
@@ -16,10 +18,12 @@ namespace Api.Controllers;
 public class MechanicController : ControllerBase
 {
     private readonly IMediator _mediator;
+    private readonly IApplicationDbContext _db;
 
-    public MechanicController(IMediator mediator)
+    public MechanicController(IMediator mediator, IApplicationDbContext db)
     {
         _mediator = mediator;
+        _db = db;
     }
 
     private int GetCurrentUserId()
@@ -28,6 +32,18 @@ public class MechanicController : ControllerBase
         if (claim != null && int.TryParse(claim.Value, out int id))
             return id;
         throw new UnauthorizedAccessException("Usuario no autenticado");
+    }
+
+    /// <summary>Devuelve los nombres de las especialidades/cargos del mecánico autenticado.</summary>
+    [HttpGet("my-specialties")]
+    public async Task<IActionResult> GetMySpecialties()
+    {
+        var userId = GetCurrentUserId();
+        var specialties = await _db.UserSpecialties
+            .Where(us => us.UserId == userId && us.MechanicSpecialty != null)
+            .Select(us => us.MechanicSpecialty!.Name)
+            .ToListAsync();
+        return Ok(specialties);
     }
 
     [HttpGet("assigned")]
@@ -98,5 +114,30 @@ public class MechanicController : ControllerBase
         await db.SaveChangesAsync();
         
         return Ok(new { message = "Data wiped except admin" });
+    }
+
+    [HttpPost("{id}/start")]
+    public async Task<IActionResult> StartMaintenance(int id)
+    {
+        var mechanicId = GetCurrentUserId();
+
+        var result = await _mediator.Send(new Application.Features.MechanicActions.Commands.StartMaintenance.StartMaintenanceCommand
+        {
+            MechanicId = mechanicId,
+            ServiceOrderId = id
+        });
+        return result.IsSuccess ? Ok(new { message = "Mantenimiento iniciado" }) : BadRequest(new { message = result.Error });
+    }
+
+    [HttpPost("{id}/extend")]
+    public async Task<IActionResult> RequestExtension(int id, [FromBody] Application.Features.MechanicActions.Commands.RequestExtension.RequestExtensionCommand command)
+    {
+        var mechanicId = GetCurrentUserId();
+
+        command.MechanicId = mechanicId;
+        command.ServiceOrderId = id;
+        
+        var result = await _mediator.Send(command);
+        return result.IsSuccess ? Ok(new { message = "Extensión de tiempo registrada" }) : BadRequest(new { message = result.Error });
     }
 }

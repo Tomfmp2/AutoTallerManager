@@ -408,28 +408,20 @@ export default function AdminUsers() {
 
               {newUser.roleName === 'Mecanico' && (
                 <div>
-                  <label className="block text-sm font-bold text-gray-700 mb-2">Especialidades / Cargos</label>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-48 overflow-y-auto p-2 border border-gray-200 rounded-xl bg-gray-50">
+                  <label className="block text-sm font-bold text-gray-700 mb-2">Cargo del Mecánico</label>
+                  <select
+                    className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 bg-white text-sm font-medium"
+                    value={newUser.specialtyIds[0] ?? ''}
+                    onChange={e => {
+                      const val = e.target.value;
+                      setNewUser({...newUser, specialtyIds: val ? [Number(val)] : []});
+                    }}
+                  >
+                    <option value="">Sin cargo asignado</option>
                     {specialties.map(sp => (
-                      <label key={sp.id} className="flex items-start gap-2 cursor-pointer p-1">
-                        <input 
-                          type="checkbox" 
-                          className="mt-1"
-                          checked={newUser.specialtyIds.includes(sp.id)}
-                          onChange={e => {
-                            if (e.target.checked) {
-                              setNewUser({...newUser, specialtyIds: [...newUser.specialtyIds, sp.id]});
-                            } else {
-                              setNewUser({...newUser, specialtyIds: newUser.specialtyIds.filter(id => id !== sp.id)});
-                            }
-                          }}
-                        />
-                        <div>
-                          <p className="text-xs font-bold text-gray-800">{sp.name}</p>
-                        </div>
-                      </label>
+                      <option key={sp.id} value={sp.id}>{sp.name}</option>
                     ))}
-                  </div>
+                  </select>
                 </div>
               )}
 
@@ -485,29 +477,20 @@ export default function AdminUsers() {
 
               {editingUser.role === 'Mecanico' && (
                 <div>
-                  <label className="block text-sm font-bold text-gray-700 mb-2">Especialidades / Cargos</label>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-48 overflow-y-auto p-2 border border-gray-200 rounded-xl bg-gray-50">
+                  <label className="block text-sm font-bold text-gray-700 mb-2">Cargo del Mecánico</label>
+                  <select
+                    className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 bg-white text-sm font-medium"
+                    value={(editingUser.specialtyIds || [])[0] ?? ''}
+                    onChange={e => {
+                      const val = e.target.value;
+                      setEditingUser({...editingUser, specialtyIds: val ? [Number(val)] : []});
+                    }}
+                  >
+                    <option value="">Sin cargo asignado</option>
                     {specialties.map(sp => (
-                      <label key={sp.id} className="flex items-start gap-2 cursor-pointer p-1">
-                        <input 
-                          type="checkbox" 
-                          className="mt-1"
-                          checked={(editingUser.specialtyIds || []).includes(sp.id)}
-                          onChange={e => {
-                            const currentIds = editingUser.specialtyIds || [];
-                            if (e.target.checked) {
-                              setEditingUser({...editingUser, specialtyIds: [...currentIds, sp.id]});
-                            } else {
-                              setEditingUser({...editingUser, specialtyIds: currentIds.filter(id => id !== sp.id)});
-                            }
-                          }}
-                        />
-                        <div>
-                          <p className="text-xs font-bold text-gray-800">{sp.name}</p>
-                        </div>
-                      </label>
+                      <option key={sp.id} value={sp.id}>{sp.name}</option>
                     ))}
-                  </div>
+                  </select>
                 </div>
               )}
 

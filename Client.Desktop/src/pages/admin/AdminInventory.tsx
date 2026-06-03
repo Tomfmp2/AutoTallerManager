@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Search, Package, Plus, Edit2, Trash2, Box, Tag, DollarSign, AlertCircle, X, CheckCircle2, Filter, ArrowDownUp } from 'lucide-react';
+import { Search, Package, Plus, Edit2, Trash2, Box, Tag, DollarSign, AlertCircle, X, CheckCircle2, Filter, ArrowDownUp } from '../../components/icons';
 
 interface PartDto {
   id: number;

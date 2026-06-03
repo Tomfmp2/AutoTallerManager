@@ -26,6 +26,10 @@ public class ActiveRepairDto
     public string Status { get; set; } = string.Empty; // e.g. EN REPARACIÓN
     public string CurrentWork { get; set; } = string.Empty;
     public string? EstimatedDelivery { get; set; }
+    public DateTime? ActualStartDate { get; set; }
+    public decimal? EstimatedHours { get; set; }
+    public string? LatestReport { get; set; }
+    public DateTime? LatestReportDate { get; set; }
 }
 
 public class AppointmentDto
@@ -89,13 +93,15 @@ public class GetDashboardClientSummaryQueryHandler : IRequestHandler<GetDashboar
             .OrderByDescending(so => so.CreatedAt)
             .ToListAsync(cancellationToken);
 
+        var serviceOrderIds = serviceOrders.Select(so => so.Id).ToList();
+        var allReports = await _db.ServiceOrderReports
+            .Where(r => serviceOrderIds.Contains(r.ServiceOrderId))
+            .ToListAsync(cancellationToken);
+
         var dto = new DashboardClientSummaryDto();
 
         // Active Repair: First order that is NOT completed (assuming Completed/Delivered are certain states)
-        // Here we map OrderStatusId to Progress. Let's assume:
-        // 1 = Pendiente (10%), 2 = En Reparación (50%), 3 = Finalizado (100%), 4 = Entregado (100%)
-        // We will do a rough map.
-        var activeOrder = serviceOrders.FirstOrDefault(so => so.OrderStatus.Name != "Finalizado" && so.OrderStatus.Name != "Entregado");
+        var activeOrder = serviceOrders.FirstOrDefault(so => so.OrderStatus.Name != "Finalizado" && so.OrderStatus.Name != "Entregado" && so.OrderStatus.Name != "Completada");
         if (activeOrder != null)
         {
             int progress = activeOrder.OrderStatus.Name switch
@@ -110,14 +116,22 @@ public class GetDashboardClientSummaryQueryHandler : IRequestHandler<GetDashboar
             var brandName = activeOrder.Vehicle.Model?.Brand?.BrandName ?? "Vehículo";
             var modelName = activeOrder.Vehicle.Model?.ModelName ?? "";
 
+            var orderReports = allReports.Where(r => r.ServiceOrderId == activeOrder.Id).ToList();
+            var diagnostic = orderReports.FirstOrDefault(r => r.IsDiagnostic);
+            var mechanicReport = orderReports.Where(r => !r.IsDiagnostic).OrderByDescending(r => r.CreatedAt).FirstOrDefault();
+
             dto.ActiveRepair = new ActiveRepairDto
             {
                 VehicleInfo = $"{brandName} {modelName}".Trim(),
                 LicensePlate = activeOrder.Vehicle.LicensePlate ?? "S/N",
                 ProgressPercentage = progress,
                 Status = activeOrder.OrderStatus.Name.ToUpper(),
-                CurrentWork = activeOrder.WorkPerformed ?? activeOrder.ServiceType?.Name ?? "Servicio General",
-                EstimatedDelivery = activeOrder.EstimatedDeliveryDate?.ToString("dd/MM/yyyy HH:mm") ?? "No asignada"
+                CurrentWork = diagnostic?.ReportText ?? activeOrder.WorkPerformed ?? activeOrder.ServiceType?.Name ?? "Servicio General",
+                EstimatedDelivery = activeOrder.EstimatedDeliveryDate?.ToString("dd/MM/yyyy HH:mm") ?? "No asignada",
+                ActualStartDate = activeOrder.ActualStartDate,
+                EstimatedHours = diagnostic?.EstimatedHours,
+                LatestReport = mechanicReport?.ReportText,
+                LatestReportDate = mechanicReport?.CreatedAt
             };
         }
 
@@ -137,7 +151,7 @@ public class GetDashboardClientSummaryQueryHandler : IRequestHandler<GetDashboar
 
         // Recent History (Status == Finalizado or Entregado)
         var history = serviceOrders
-            .Where(so => so.OrderStatus.Name == "Finalizado" || so.OrderStatus.Name == "Entregado")
+            .Where(so => so.OrderStatus.Name == "Finalizado" || so.OrderStatus.Name == "Entregado" || so.OrderStatus.Name == "Completada")
             .OrderByDescending(so => so.ActualDeliveryDate ?? so.LastModifiedAt ?? so.CreatedAt)
             .Take(5)
             .ToList();

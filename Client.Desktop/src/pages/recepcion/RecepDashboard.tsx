@@ -1,5 +1,5 @@
-﻿import { useEffect, useState } from 'react';
-import { Calendar, Users, CheckCircle, FileText, AlertCircle } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Calendar, Users, CheckCircle, FileText, AlertCircle, Wrench } from '../../components/icons';
 import { useNavigate } from 'react-router-dom';
 
 export default function RecepDashboard() {
@@ -110,6 +110,6 @@ export default function RecepDashboard() {
 }
 
 // Added Wrench import since it was missing
-import { Wrench } from 'lucide-react';
+
 
 

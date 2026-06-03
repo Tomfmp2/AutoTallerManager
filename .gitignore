@@ -1,42 +1,95 @@
-## Ignorar carpetas de compilación
+# ================================
+# .NET / C# Build Outputs
+# ================================
 [Bb]in/
 [Oo]bj/
-
-## Ignorar archivos y carpetas temporales de Visual Studio y VS Code
-.vs/
-.vscode/
 *.user
 *.userosscache
 *.sln.docstates
+*.suo
+*.userprefs
+.vs/
 
-## Ignorar archivos de configuración local con secretos (MUY IMPORTANTE PARA REPOS PÚBLICOS)
+# ================================
+# Secretos y configuración local
+# (MUY IMPORTANTE - nunca subir al repo)
+# ================================
 appsettings.Development.json
 appsettings.Local.json
+appsettings.Production.json
 secrets.json
+*.env
+.env
+.env.*
 
-## Ignorar logs
+# ================================
+# Node / Frontend
+# ================================
+node_modules/
+dist/
+.cache/
+.parcel-cache/
+.pnp/
+.pnp.js
+.yarn/install-state.gz
+
+# ================================
+# VS Code y Visual Studio
+# ================================
+.vscode/
+.vs/
+*.code-workspace
+
+# ================================
+# Logs
+# ================================
 *.log
+logs/
 
-## Ignorar archivos de base de datos locales de SQLite/LocalDB (si alguien los usara)
+# ================================
+# Bases de datos locales
+# ================================
 *.sqlite
 *.sqlite3
 *.db
 *.mdf
 *.ldf
 
-## Ignorar caché de herramientas de .NET
+# ================================
+# Herramientas .NET
+# ================================
 .store/
 .tools/
+*.nupkg
+project.lock.json
+project.fragment.lock.json
+artifacts/
 
-## Ignorar archivos temporales del SO
+# ================================
+# Sistema Operativo
+# ================================
 .DS_Store
 Thumbs.db
+desktop.ini
+ehthumbs.db
 
-## Ignorar dependencias descargadas de Node (por si en el futuro agregas un frontend en la misma solución)
-node_modules/
-dist/
-
-## Ignorar archivos generados por herramientas de cobertura de código
+# ================================
+# Cobertura de código / Tests
+# ================================
 TestResults/
 *.coverage
 *.coveragexml
+coverage/
+
+# ================================
+# Scripts temporales (no van al repo)
+# ================================
+*.csx
+*.sql
+temp-db-query/
+fix_encoding.sql
+
+# ================================
+# Tauri (si aplica)
+# ================================
+src-tauri/target/

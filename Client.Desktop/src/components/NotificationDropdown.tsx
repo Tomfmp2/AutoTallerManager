@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Bell, Check, Trash2, CalendarX, Clock, Car } from 'lucide-react';
+import { Bell, Check, Trash2, CalendarX, Clock, Car } from './icons';
 
 interface NotificationDto {
   id: number;

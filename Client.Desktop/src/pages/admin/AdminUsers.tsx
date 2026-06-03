@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Search, Edit2, Shield, UserX, CheckCircle, XCircle, AlertCircle, X, CheckCircle2 } from 'lucide-react';
+import { Search, Edit2, Shield, UserX, CheckCircle, XCircle, AlertCircle, X, CheckCircle2 } from '../../components/icons';
 
 type AlertType = 'error' | 'success' | null;
 

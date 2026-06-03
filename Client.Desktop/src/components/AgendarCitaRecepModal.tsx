@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { X, Calendar, Clock, Wrench, User } from 'lucide-react';
+import { X, Calendar, Clock, Wrench, User } from './icons';
 
 interface ClienteDto {
   id: number;

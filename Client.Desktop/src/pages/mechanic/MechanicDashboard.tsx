@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Wrench, CheckCircle, FileText, ChevronRight, Car, User, Clock, Package, Plus, Minus, X, Search, ChevronDown, ChevronUp, Calendar } from 'lucide-react';
+import { Wrench, CheckCircle, FileText, ChevronRight, Car, User, Clock, Package, Plus, Minus, X, Search, ChevronDown, ChevronUp, Calendar, Play } from '../../components/icons';
 
 interface Order {
   id: number;
@@ -155,7 +155,7 @@ export default function MechanicDashboard() {
     try {
       const res = await fetch(`${API}/api/mechanic/${selectedOrder.id}/start`, { method: 'POST', headers });
       if (res.ok) {
-        showMsg('ok', '▶️ Mantenimiento iniciado. ¡El tiempo corre!');
+        showMsg('ok', ' Mantenimiento iniciado. ¡El tiempo corre!');
         fetchOrders();
         handleSelectOrder({ ...selectedOrder, actualStartDate: new Date().toISOString() });
       } else {
@@ -180,7 +180,7 @@ export default function MechanicDashboard() {
         body: JSON.stringify({ extraHours: extensionHours, reason: extensionReason })
       });
       if (res.ok) {
-        showMsg('ok', '⏳ Extensión de tiempo registrada.');
+        showMsg('ok', ' Extensión de tiempo registrada.');
         setShowExtensionModal(false);
         setExtensionHours(1);
         setExtensionReason('');
@@ -241,7 +241,7 @@ export default function MechanicDashboard() {
         })
       });
       if (res.ok) {
-        showMsg('ok', '✅ Diagnóstico enviado a recepción. Esperando generación de factura.');
+        showMsg('ok', ' Diagnóstico enviado a recepción. Esperando generación de factura.');
         setDiagnosticText('');
         setEstimatedHours(1);
         setSelectedParts([]);
@@ -269,7 +269,7 @@ export default function MechanicDashboard() {
         body: JSON.stringify({ serviceOrderId: selectedOrder.id, reportText: progressText })
       });
       if (res.ok) {
-        showMsg('ok', '📝 Avance registrado correctamente.');
+        showMsg('ok', ' Avance registrado correctamente.');
         setProgressText('');
       } else {
         const err = await res.json();
@@ -293,7 +293,7 @@ export default function MechanicDashboard() {
         body: JSON.stringify({ serviceOrderId: selectedOrder.id, finalReport: finalReportText })
       });
       if (res.ok) {
-        showMsg('ok', '🏁 Mantenimiento finalizado. Notificación enviada a recepción.');
+        showMsg('ok', ' Mantenimiento finalizado. Notificación enviada a recepción.');
         setSelectedOrder(null);
         fetchOrders();
       } else {
@@ -405,7 +405,7 @@ export default function MechanicDashboard() {
               {/* Formularios */}
               <div className="flex-1 overflow-y-auto p-5 bg-gray-50 space-y-5">
 
-                {/* ═══ ETAPA 1: DIAGNÓSTICO ═══ */}
+                {/*  ETAPA 1: DIAGNÓSTICO  */}
                 {existingDiagnostic ? (
                   <div className="bg-white p-5 rounded-2xl border border-blue-100 shadow-sm overflow-hidden relative">
                     <div className="absolute top-0 left-0 w-1 h-full bg-blue-500"></div>
@@ -653,7 +653,7 @@ export default function MechanicDashboard() {
                       </button>
                     </div>
 
-                    {/* ═══ ETAPA 2: AVANCES ═══ */}
+                    {/*  ETAPA 2: AVANCES  */}
                     <div className="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm relative overflow-hidden">
                       <div className="absolute top-0 left-0 w-1 h-full bg-orange-400"></div>
                       <div className="flex items-center gap-3 mb-4 pl-2">
@@ -682,7 +682,7 @@ export default function MechanicDashboard() {
                       </form>
                     </div>
 
-                    {/* ═══ ETAPA 3: FINALIZAR ═══ */}
+                    {/*  ETAPA 3: FINALIZAR  */}
                     <div className="bg-white p-5 rounded-2xl border border-emerald-100 shadow-sm relative overflow-hidden">
                       <div className="absolute top-0 left-0 w-1 h-full bg-emerald-500"></div>
                       <div className="flex items-center gap-3 mb-4 pl-2">

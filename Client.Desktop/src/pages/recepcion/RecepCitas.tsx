@@ -1,5 +1,5 @@
 ﻿import React, { useState, useEffect } from 'react';
-import { Tag, Clock, Settings, Search, Plus } from 'lucide-react';
+import { Tag, Clock, Settings, Search, Plus } from '../../components/icons';
 import AgendarCitaRecepModal from '../../components/AgendarCitaRecepModal';
 
 export default function RecepCitas() {

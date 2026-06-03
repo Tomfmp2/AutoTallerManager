@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Search, Car, Calendar, Activity, Plus, X, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { Search, Car, Calendar, Activity, Plus, X, AlertCircle, CheckCircle2 } from '../../components/icons';
 
 interface VehiculoDto {
   id: number;

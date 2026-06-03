@@ -10,11 +10,14 @@ public class FacturaProfile : Profile
     {
         CreateMap<Invoice, FacturaDto>()
             .ForMember(dest => dest.NumeroFactura,  opt => opt.MapFrom(src => src.InvoiceNumber))
-            .ForMember(dest => dest.OrdenServicioId,opt => opt.MapFrom(src => src.ServiceOrderId))
+            .ForMember(dest => dest.OrdenServicioId, opt => opt.MapFrom(src => src.ServiceOrderId))
             .ForMember(dest => dest.NumeroOrden,    opt => opt.MapFrom(src => $"OS-{src.ServiceOrderId:D6}"))
             .ForMember(dest => dest.FechaFactura,   opt => opt.MapFrom(src => src.InvoiceDate))
-            .ForMember(dest => dest.ManodeObra,     opt => opt.MapFrom(src => src.LaborCost))
+            .ForMember(dest => dest.ManoDeObra,     opt => opt.MapFrom(src => src.LaborCost))
             .ForMember(dest => dest.IVA,            opt => opt.MapFrom(src => src.Taxes))
+            .ForMember(dest => dest.EstadoPago,     opt => opt.MapFrom(src => src.PaymentStatus))
+            .ForMember(dest => dest.MontoRepuestos, opt => opt.MapFrom(src =>
+                src.Details.Where(d => !d.Concept.StartsWith("Mano de obra")).Sum(d => d.Subtotal)))
             .ForMember(dest => dest.ClienteNombre,  opt => opt.MapFrom(src =>
                 src.ServiceOrder != null &&
                 src.ServiceOrder.Vehicle != null &&
@@ -31,13 +34,12 @@ public class FacturaProfile : Profile
                     ? src.ServiceOrder.Vehicle.LicensePlate ?? src.ServiceOrder.Vehicle.VIN
                     : string.Empty))
             .ForMember(dest => dest.Detalles, opt => opt.MapFrom(src =>
-                src.Details.Select(d => new DetalleOrdenDto
+                src.Details.Select(d => new DetalleFacturaDto
                 {
-                    RepuestoCodigo      = d.Concept,
-                    RepuestoDescripcion = d.Concept,
-                    Cantidad            = d.Quantity,
-                    PrecioUnitario      = d.UnitPrice,
-                    Subtotal            = d.Subtotal
+                    Concepto      = d.Concept,
+                    Cantidad      = d.Quantity,
+                    PrecioUnitario = d.UnitPrice,
+                    Subtotal      = d.Subtotal
                 }).ToList()));
     }
 }

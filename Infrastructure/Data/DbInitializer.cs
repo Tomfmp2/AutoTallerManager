@@ -19,10 +19,10 @@ public static class DbInitializer
         {
             context.Roles.AddRange(
                 new Role { Name = "Admin", Description = "Administrador del sistema con acceso total" },
-                new Role { Name = "Mecanico", Description = "MecÃ¡nico responsable de reparaciones" },
-                new Role { Name = "Recepcionista", Description = "GestiÃ³n de clientes, citas y recepciÃ³n" },
-                new Role { Name = "Contador", Description = "GestiÃ³n financiera y facturaciÃ³n" },
-                new Role { Name = "Cliente", Description = "Propietario del vehÃ­culo" }
+                new Role { Name = "Mecanico", Description = "Mecánico responsable de reparaciones" },
+                new Role { Name = "Recepcionista", Description = "Gestión de clientes, citas y recepción" },
+                new Role { Name = "Contador", Description = "Gestión financiera y facturación" },
+                new Role { Name = "Cliente", Description = "Propietario del vehículo" }
             );
             await context.SaveChangesAsync();
         }
@@ -32,20 +32,20 @@ public static class DbInitializer
         if (!context.MechanicSpecialties.Any())
         {
             context.MechanicSpecialties.AddRange(
-                new MechanicSpecialty { Name = "MecÃ¡nico automotriz general", Description = "Motores, transmisiÃ³n, frenos, suspensiÃ³n (todo el vehÃ­culo)" },
-                new MechanicSpecialty { Name = "MecÃ¡nico elÃ©ctrico automotriz", Description = "Sistemas elÃ©ctricos, baterÃ­as, alternadores, arranque, cableado" },
-                new MechanicSpecialty { Name = "MecÃ¡nico electrÃ³nico automotriz", Description = "Computadoras vehiculares, sensores, sistemas de inyecciÃ³n, OBDII" },
-                new MechanicSpecialty { Name = "MecÃ¡nico de frenos", Description = "Sistema de frenos ABS, discos, pastillas, lÃ­quido" },
-                new MechanicSpecialty { Name = "MecÃ¡nico de alineaciÃ³n y balanceo", Description = "Ruedas, suspensiÃ³n, direcciÃ³n, geometrÃ­a" },
-                new MechanicSpecialty { Name = "MecÃ¡nico de aire acondicionado", Description = "Sistema de climatizaciÃ³n, refrigerante, compresores" },
-                new MechanicSpecialty { Name = "MecÃ¡nico de transmisiÃ³n/cajas", Description = "Caja manual, automÃ¡tica, CVT, embrague" },
-                new MechanicSpecialty { Name = "MecÃ¡nico de motor", Description = "Motor interno, pistones, culata, correa de tiempo" },
-                new MechanicSpecialty { Name = "MecÃ¡nico de vehÃ­culos elÃ©ctricos/hÃ­bridos", Description = "BaterÃ­as de alta voltaje, motores elÃ©ctricos, sistemas de propulsiÃ³n" },
-                new MechanicSpecialty { Name = "MecÃ¡nico de vehÃ­culos pesados", Description = "Camiones, buses, tractocamiones" },
-                new MechanicSpecialty { Name = "MecÃ¡nico de motocicletas", Description = "Motores de 2 ruedas" },
-                new MechanicSpecialty { Name = "TÃ©cnico electromecÃ¡nico automotriz", Description = "Combina mecÃ¡nica + electricidad + electrÃ³nica" },
-                new MechanicSpecialty { Name = "Jefe de taller", Description = "Gestiona operaciones completas del taller, diagnostica problemas difÃ­ciles" },
-                new MechanicSpecialty { Name = "Coordinador de servicio", Description = "Coordina flujo de trabajo, asigna tareas a mecÃ¡nicos" }
+                new MechanicSpecialty { Name = "Mecánico automotriz general", Description = "Motores, transmisión, frenos, suspensión (todo el vehículo)" },
+                new MechanicSpecialty { Name = "Mecánico eléctrico automotriz", Description = "Sistemas eléctricos, baterías, alternadores, arranque, cableado" },
+                new MechanicSpecialty { Name = "Mecánico electrónico automotriz", Description = "Computadoras vehiculares, sensores, sistemas de inyección, OBDII" },
+                new MechanicSpecialty { Name = "Mecánico de frenos", Description = "Sistema de frenos ABS, discos, pastillas, líquido" },
+                new MechanicSpecialty { Name = "Mecánico de alineación y balanceo", Description = "Ruedas, suspensión, dirección, geometría" },
+                new MechanicSpecialty { Name = "Mecánico de aire acondicionado", Description = "Sistema de climatización, refrigerante, compresores" },
+                new MechanicSpecialty { Name = "Mecánico de transmisión/cajas", Description = "Caja manual, automática, CVT, embrague" },
+                new MechanicSpecialty { Name = "Mecánico de motor", Description = "Motor interno, pistones, culata, correa de tiempo" },
+                new MechanicSpecialty { Name = "Mecánico de vehículos eléctricos/híbridos", Description = "Baterías de alta voltaje, motores eléctricos, sistemas de propulsión" },
+                new MechanicSpecialty { Name = "Mecánico de vehículos pesados", Description = "Camiones, buses, tractocamiones" },
+                new MechanicSpecialty { Name = "Mecánico de motocicletas", Description = "Motores de 2 ruedas" },
+                new MechanicSpecialty { Name = "Técnico electromecánico automotriz", Description = "Combina mecánica + electricidad + electrónica" },
+                new MechanicSpecialty { Name = "Jefe de taller", Description = "Gestiona operaciones completas del taller, diagnostica problemas difíciles" },
+                new MechanicSpecialty { Name = "Coordinador de servicio", Description = "Coordina flujo de trabajo, asigna tareas a mecánicos" }
             );
             await context.SaveChangesAsync();
         }
@@ -53,17 +53,17 @@ public static class DbInitializer
 
         var requiredStatuses = new[]
         {
-            new OrderStatus { Name = "Pendiente", IsFinal = false, Description = "Orden registrada, esperando confirmaciÃ³n" },
-            new OrderStatus { Name = "Programada", IsFinal = false, Description = "Cita agendada para fecha especÃ­fica" },
-            new OrderStatus { Name = "DiagnosticoCompletado", IsFinal = false, Description = "MecÃ¡nico ha diagnosticado y enviado tiempo estimado" },
-            new OrderStatus { Name = "EsperandoAprobacionCliente", IsFinal = false, Description = "Factura enviada al cliente para aprobaciÃ³n" },
-            new OrderStatus { Name = "EsperandoPago", IsFinal = false, Description = "Cliente aprobÃ³ el trabajo, esperando confirmaciÃ³n de pago" },
-            new OrderStatus { Name = "EnProceso", IsFinal = false, Description = "El vehÃ­culo estÃ¡ siendo atendido" },
+            new OrderStatus { Name = "Pendiente", IsFinal = false, Description = "Orden registrada, esperando confirmación" },
+            new OrderStatus { Name = "Programada", IsFinal = false, Description = "Cita agendada para fecha específica" },
+            new OrderStatus { Name = "DiagnosticoCompletado", IsFinal = false, Description = "Mecánico ha diagnosticado y enviado tiempo estimado" },
+            new OrderStatus { Name = "EsperandoAprobacionCliente", IsFinal = false, Description = "Factura enviada al cliente para aprobación" },
+            new OrderStatus { Name = "EsperandoPago", IsFinal = false, Description = "Cliente aprobó el trabajo, esperando confirmación de pago" },
+            new OrderStatus { Name = "EnProceso", IsFinal = false, Description = "El vehículo está siendo atendido" },
             new OrderStatus { Name = "EnEsperaPiezas", IsFinal = false, Description = "Esperando llegada de repuestos" },
-            new OrderStatus { Name = "Completada", IsFinal = true, Description = "Trabajo tÃ©cnico finalizado" },
-            new OrderStatus { Name = "Entregada", IsFinal = true, Description = "VehÃ­culo entregado al cliente" },
+            new OrderStatus { Name = "Completada", IsFinal = true, Description = "Trabajo técnico finalizado" },
+            new OrderStatus { Name = "Entregada", IsFinal = true, Description = "Vehículo entregado al cliente" },
             new OrderStatus { Name = "Cancelada", IsFinal = true, Description = "Orden cancelada por el cliente" },
-            new OrderStatus { Name = "Incumplimiento", IsFinal = true, Description = "Cita vencida por incumplimiento (No asistiÃ³)" }
+            new OrderStatus { Name = "Incumplimiento", IsFinal = true, Description = "Cita vencida por incumplimiento (No asistió)" }
         };
 
         foreach (var rs in requiredStatuses)
@@ -105,31 +105,31 @@ public static class DbInitializer
             context.ServiceTypes.AddRange(
                new ServiceType { Name = "Mantenimiento Preventivo", EstimatedDurationHours = 2.0m, PricePerHour = 45000 },
                new ServiceType { Name = "Cambio de Aceite y Filtro", EstimatedDurationHours = 1.0m, PricePerHour = 40000 },
-               new ServiceType { Name = "AlineaciÃ³n y Balanceo", EstimatedDurationHours = 1.5m, PricePerHour = 48000 },
+               new ServiceType { Name = "Alineación y Balanceo", EstimatedDurationHours = 1.5m, PricePerHour = 48000 },
                new ServiceType { Name = "Cambio de Frenos", EstimatedDurationHours = 3.0m, PricePerHour = 52000 },
-               new ServiceType { Name = "DiagnÃ³stico General", EstimatedDurationHours = 1.5m, PricePerHour = 35000 },
-               new ServiceType { Name = "ReparaciÃ³n Motor", EstimatedDurationHours = 6.0m, PricePerHour = 55000 },
-               new ServiceType { Name = "Sistema ElÃ©ctrico", EstimatedDurationHours = 3.5m, PricePerHour = 58000 },
+               new ServiceType { Name = "Diagnóstico General", EstimatedDurationHours = 1.5m, PricePerHour = 35000 },
+               new ServiceType { Name = "Reparación Motor", EstimatedDurationHours = 6.0m, PricePerHour = 55000 },
+               new ServiceType { Name = "Sistema Eléctrico", EstimatedDurationHours = 3.5m, PricePerHour = 58000 },
                new ServiceType { Name = "Aire Acondicionado", EstimatedDurationHours = 2.5m, PricePerHour = 50000 },
-               new ServiceType { Name = "Cambio de SuspensiÃ³n", EstimatedDurationHours = 4.0m, PricePerHour = 53000 },
-               new ServiceType { Name = "LatonerÃ­a y Pintura", EstimatedDurationHours = 8.0m, PricePerHour = 60000 },
+               new ServiceType { Name = "Cambio de Suspensión", EstimatedDurationHours = 4.0m, PricePerHour = 53000 },
+               new ServiceType { Name = "Latonería y Pintura", EstimatedDurationHours = 8.0m, PricePerHour = 60000 },
                new ServiceType { Name = "Cambio de Embrague", EstimatedDurationHours = 5.0m, PricePerHour = 55000 },
-               new ServiceType { Name = "RevisiÃ³n Previa a Viaje", EstimatedDurationHours = 2.0m, PricePerHour = 42000 },
-               new ServiceType { Name = "RevisiÃ³n General", EstimatedDurationHours = 1.0m, PricePerHour = 30000 }
+               new ServiceType { Name = "Revisión Previa a Viaje", EstimatedDurationHours = 2.0m, PricePerHour = 42000 },
+               new ServiceType { Name = "Revisión General", EstimatedDurationHours = 1.0m, PricePerHour = 30000 }
            );
             await context.SaveChangesAsync();
         }
-        else if (!context.ServiceTypes.Any(st => st.Name == "RevisiÃ³n General"))
+        else if (!context.ServiceTypes.Any(st => st.Name == "Revisión General"))
         {
-            context.ServiceTypes.Add(new ServiceType { Name = "RevisiÃ³n General", EstimatedDurationHours = 1.0m, PricePerHour = 30000 });
+            context.ServiceTypes.Add(new ServiceType { Name = "Revisión General", EstimatedDurationHours = 1.0m, PricePerHour = 30000 });
             await context.SaveChangesAsync();
         }
         if (!context.PaymentMethods.Any())
         {
             context.PaymentMethods.AddRange(
                 new PaymentMethod { Name = "Efectivo" },
-                new PaymentMethod { Name = "Tarjeta CrÃ©dito" },
-                new PaymentMethod { Name = "Tarjeta DÃ©bito" },
+                new PaymentMethod { Name = "Tarjeta Crédito" },
+                new PaymentMethod { Name = "Tarjeta Débito" },
                 new PaymentMethod { Name = "Transferencia Bancaria" },
                 new PaymentMethod { Name = "NEQUI" },
                 new PaymentMethod { Name = "DaviPlata" },
@@ -178,8 +178,8 @@ public static class DbInitializer
                 new VehicleColor { ColorName = "Gris Plata" }, new VehicleColor { ColorName = "Gris Oscuro" },
                 new VehicleColor { ColorName = "Plateado" }, new VehicleColor { ColorName = "Verde" },
                 new VehicleColor { ColorName = "Beige" }, new VehicleColor { ColorName = "Naranja" },
-                new VehicleColor { ColorName = "Amarillo" }, new VehicleColor { ColorName = "MarrÃ³n" },
-                new VehicleColor { ColorName = "BordÃ³" }, new VehicleColor { ColorName = "Blanco Perla" }
+                new VehicleColor { ColorName = "Amarillo" }, new VehicleColor { ColorName = "Marrón" },
+                new VehicleColor { ColorName = "Bordó" }, new VehicleColor { ColorName = "Blanco Perla" }
             );
             await context.SaveChangesAsync();
         }
@@ -229,11 +229,11 @@ public static class DbInitializer
         {
             context.PartCategories.AddRange(
                 new PartCategory { Name = "Aceites y Lubricantes" }, new PartCategory { Name = "Filtros" },
-                new PartCategory { Name = "Frenos" }, new PartCategory { Name = "SuspensiÃ³n y DirecciÃ³n" },
-                new PartCategory { Name = "ElÃ©ctricos" }, new PartCategory { Name = "Motor" },
-                new PartCategory { Name = "TransmisiÃ³n" }, new PartCategory { Name = "Aire Acondicionado" },
-                new PartCategory { Name = "CarrocerÃ­a" }, new PartCategory { Name = "Luces e IluminaciÃ³n" },
-                new PartCategory { Name = "NeumÃ¡ticos" }, new PartCategory { Name = "BaterÃ­as" }
+                new PartCategory { Name = "Frenos" }, new PartCategory { Name = "Suspensión y Dirección" },
+                new PartCategory { Name = "Eléctricos" }, new PartCategory { Name = "Motor" },
+                new PartCategory { Name = "Transmisión" }, new PartCategory { Name = "Aire Acondicionado" },
+                new PartCategory { Name = "Carrocería" }, new PartCategory { Name = "Luces e Iluminación" },
+                new PartCategory { Name = "Neumáticos" }, new PartCategory { Name = "Baterías" }
             );
             await context.SaveChangesAsync();
         }
@@ -241,9 +241,9 @@ public static class DbInitializer
         if (!context.DocumentTypes.Any())
         {
             context.DocumentTypes.AddRange(
-                new DocumentType { Code = "CC", Name = "CÃ©dula de CiudadanÃ­a" },
-                new DocumentType { Code = "CE", Name = "CÃ©dula de ExtranjerÃ­a" },
-                new DocumentType { Code = "NIT", Name = "NÃºmero de IdentificaciÃ³n Tributaria" },
+                new DocumentType { Code = "CC", Name = "Cédula de Ciudadanía" },
+                new DocumentType { Code = "CE", Name = "Cédula de Extranjería" },
+                new DocumentType { Code = "NIT", Name = "Número de Identificación Tributaria" },
                 new DocumentType { Code = "PAS", Name = "Pasaporte" },
                 new DocumentType { Code = "TI", Name = "Tarjeta de Identidad" }
             );
@@ -311,74 +311,74 @@ public static class DbInitializer
             var catalog = new List<Part>
             {
                 // Aceites y Lubricantes
-                new Part { Code = "LUB-001", Description = "Aceite SintÃ©tico 5W-30 (GalÃ³n)", PartBrand = "Mobil 1", UnitPrice = 185000, Stock = 45, MinimumStock = 10, StorageLocation = "A1", PartCategoryId = categories["Aceites y Lubricantes"] },
-                new Part { Code = "LUB-002", Description = "Aceite Semi-SintÃ©tico 10W-40 (GalÃ³n)", PartBrand = "Castrol", UnitPrice = 135000, Stock = 30, MinimumStock = 10, StorageLocation = "A1", PartCategoryId = categories["Aceites y Lubricantes"] },
+                new Part { Code = "LUB-001", Description = "Aceite Sintético 5W-30 (Galón)", PartBrand = "Mobil 1", UnitPrice = 185000, Stock = 45, MinimumStock = 10, StorageLocation = "A1", PartCategoryId = categories["Aceites y Lubricantes"] },
+                new Part { Code = "LUB-002", Description = "Aceite Semi-Sintético 10W-40 (Galón)", PartBrand = "Castrol", UnitPrice = 135000, Stock = 30, MinimumStock = 10, StorageLocation = "A1", PartCategoryId = categories["Aceites y Lubricantes"] },
                 new Part { Code = "LUB-003", Description = "Aceite Mineral 20W-50 (Cuarto)", PartBrand = "Motul", UnitPrice = 25000, Stock = 100, MinimumStock = 20, StorageLocation = "A2", PartCategoryId = categories["Aceites y Lubricantes"] },
-                new Part { Code = "LUB-004", Description = "LÃ­quido de Frenos DOT 4 (500ml)", PartBrand = "Bosch", UnitPrice = 28000, Stock = 60, MinimumStock = 15, StorageLocation = "A2", PartCategoryId = categories["Aceites y Lubricantes"] },
-                new Part { Code = "LUB-005", Description = "Refrigerante Anticongelante Verde (GalÃ³n)", PartBrand = "Prestone", UnitPrice = 45000, Stock = 50, MinimumStock = 15, StorageLocation = "A3", PartCategoryId = categories["Aceites y Lubricantes"] },
+                new Part { Code = "LUB-004", Description = "Líquido de Frenos DOT 4 (500ml)", PartBrand = "Bosch", UnitPrice = 28000, Stock = 60, MinimumStock = 15, StorageLocation = "A2", PartCategoryId = categories["Aceites y Lubricantes"] },
+                new Part { Code = "LUB-005", Description = "Refrigerante Anticongelante Verde (Galón)", PartBrand = "Prestone", UnitPrice = 45000, Stock = 50, MinimumStock = 15, StorageLocation = "A3", PartCategoryId = categories["Aceites y Lubricantes"] },
 
                 // Filtros
-                new Part { Code = "FIL-001", Description = "Filtro de Aceite MetÃ¡lico EstÃ¡ndar", PartBrand = "Fram", UnitPrice = 22000, Stock = 120, MinimumStock = 30, StorageLocation = "B1", PartCategoryId = categories["Filtros"] },
+                new Part { Code = "FIL-001", Description = "Filtro de Aceite Metálico Estándar", PartBrand = "Fram", UnitPrice = 22000, Stock = 120, MinimumStock = 30, StorageLocation = "B1", PartCategoryId = categories["Filtros"] },
                 new Part { Code = "FIL-002", Description = "Filtro de Aire de Cabina (Polen)", PartBrand = "K&N", UnitPrice = 45000, Stock = 40, MinimumStock = 10, StorageLocation = "B1", PartCategoryId = categories["Filtros"] },
-                new Part { Code = "FIL-003", Description = "Filtro de Combustible en LÃ­nea", PartBrand = "Motorcraft", UnitPrice = 35000, Stock = 55, MinimumStock = 15, StorageLocation = "B2", PartCategoryId = categories["Filtros"] },
+                new Part { Code = "FIL-003", Description = "Filtro de Combustible en Línea", PartBrand = "Motorcraft", UnitPrice = 35000, Stock = 55, MinimumStock = 15, StorageLocation = "B2", PartCategoryId = categories["Filtros"] },
                 new Part { Code = "FIL-004", Description = "Filtro de Aire Motor Seco", PartBrand = "Mahle", UnitPrice = 38000, Stock = 80, MinimumStock = 20, StorageLocation = "B2", PartCategoryId = categories["Filtros"] },
 
                 // Frenos
-                new Part { Code = "FRE-001", Description = "Juego Pastillas de Freno Delanteras (CerÃ¡mica)", PartBrand = "Brembo", UnitPrice = 160000, Stock = 25, MinimumStock = 8, StorageLocation = "C1", PartCategoryId = categories["Frenos"] },
+                new Part { Code = "FRE-001", Description = "Juego Pastillas de Freno Delanteras (Cerámica)", PartBrand = "Brembo", UnitPrice = 160000, Stock = 25, MinimumStock = 8, StorageLocation = "C1", PartCategoryId = categories["Frenos"] },
                 new Part { Code = "FRE-002", Description = "Juego Zapatas de Freno Traseras", PartBrand = "Bosch", UnitPrice = 120000, Stock = 20, MinimumStock = 5, StorageLocation = "C1", PartCategoryId = categories["Frenos"] },
                 new Part { Code = "FRE-003", Description = "Disco de Freno Ventilado Delantero", PartBrand = "TRW", UnitPrice = 210000, Stock = 15, MinimumStock = 4, StorageLocation = "C2", PartCategoryId = categories["Frenos"] },
                 new Part { Code = "FRE-004", Description = "Cilindro Maestro de Freno", PartBrand = "Aisin", UnitPrice = 320000, Stock = 5, MinimumStock = 2, StorageLocation = "C2", PartCategoryId = categories["Frenos"] },
 
-                // SuspensiÃ³n y DirecciÃ³n
-                new Part { Code = "SUS-001", Description = "Amortiguador Delantero Gas", PartBrand = "Monroe", UnitPrice = 250000, Stock = 16, MinimumStock = 4, StorageLocation = "D1", PartCategoryId = categories["SuspensiÃ³n y DirecciÃ³n"] },
-                new Part { Code = "SUS-002", Description = "Amortiguador Trasero Aceite", PartBrand = "KYB", UnitPrice = 210000, Stock = 18, MinimumStock = 4, StorageLocation = "D1", PartCategoryId = categories["SuspensiÃ³n y DirecciÃ³n"] },
-                new Part { Code = "SUS-003", Description = "Terminal de DirecciÃ³n Izquierdo", PartBrand = "Moog", UnitPrice = 65000, Stock = 30, MinimumStock = 8, StorageLocation = "D2", PartCategoryId = categories["SuspensiÃ³n y DirecciÃ³n"] },
-                new Part { Code = "SUS-004", Description = "Buje de Tijera Inferior", PartBrand = "Delphi", UnitPrice = 45000, Stock = 50, MinimumStock = 12, StorageLocation = "D2", PartCategoryId = categories["SuspensiÃ³n y DirecciÃ³n"] },
-                new Part { Code = "SUS-005", Description = "Rodamiento de Rueda Delantero", PartBrand = "SKF", UnitPrice = 140000, Stock = 20, MinimumStock = 5, StorageLocation = "D3", PartCategoryId = categories["SuspensiÃ³n y DirecciÃ³n"] },
+                // Suspensión y Dirección
+                new Part { Code = "SUS-001", Description = "Amortiguador Delantero Gas", PartBrand = "Monroe", UnitPrice = 250000, Stock = 16, MinimumStock = 4, StorageLocation = "D1", PartCategoryId = categories["Suspensión y Dirección"] },
+                new Part { Code = "SUS-002", Description = "Amortiguador Trasero Aceite", PartBrand = "KYB", UnitPrice = 210000, Stock = 18, MinimumStock = 4, StorageLocation = "D1", PartCategoryId = categories["Suspensión y Dirección"] },
+                new Part { Code = "SUS-003", Description = "Terminal de Dirección Izquierdo", PartBrand = "Moog", UnitPrice = 65000, Stock = 30, MinimumStock = 8, StorageLocation = "D2", PartCategoryId = categories["Suspensión y Dirección"] },
+                new Part { Code = "SUS-004", Description = "Buje de Tijera Inferior", PartBrand = "Delphi", UnitPrice = 45000, Stock = 50, MinimumStock = 12, StorageLocation = "D2", PartCategoryId = categories["Suspensión y Dirección"] },
+                new Part { Code = "SUS-005", Description = "Rodamiento de Rueda Delantero", PartBrand = "SKF", UnitPrice = 140000, Stock = 20, MinimumStock = 5, StorageLocation = "D3", PartCategoryId = categories["Suspensión y Dirección"] },
 
-                // ElÃ©ctricos
-                new Part { Code = "ELE-001", Description = "Alternador 12V 90A", PartBrand = "Valeo", UnitPrice = 580000, Stock = 4, MinimumStock = 2, StorageLocation = "E1", PartCategoryId = categories["ElÃ©ctricos"] },
-                new Part { Code = "ELE-002", Description = "Motor de Arranque 1.2kW", PartBrand = "Denso", UnitPrice = 450000, Stock = 6, MinimumStock = 2, StorageLocation = "E1", PartCategoryId = categories["ElÃ©ctricos"] },
-                new Part { Code = "ELE-003", Description = "Sensor de OxÃ­geno (Sonda Lambda)", PartBrand = "Bosch", UnitPrice = 185000, Stock = 15, MinimumStock = 4, StorageLocation = "E2", PartCategoryId = categories["ElÃ©ctricos"] },
-                new Part { Code = "ELE-004", Description = "Bomba de Combustible ElÃ©ctrica", PartBrand = "Delphi", UnitPrice = 280000, Stock = 8, MinimumStock = 3, StorageLocation = "E2", PartCategoryId = categories["ElÃ©ctricos"] },
+                // Eléctricos
+                new Part { Code = "ELE-001", Description = "Alternador 12V 90A", PartBrand = "Valeo", UnitPrice = 580000, Stock = 4, MinimumStock = 2, StorageLocation = "E1", PartCategoryId = categories["Eléctricos"] },
+                new Part { Code = "ELE-002", Description = "Motor de Arranque 1.2kW", PartBrand = "Denso", UnitPrice = 450000, Stock = 6, MinimumStock = 2, StorageLocation = "E1", PartCategoryId = categories["Eléctricos"] },
+                new Part { Code = "ELE-003", Description = "Sensor de Oxígeno (Sonda Lambda)", PartBrand = "Bosch", UnitPrice = 185000, Stock = 15, MinimumStock = 4, StorageLocation = "E2", PartCategoryId = categories["Eléctricos"] },
+                new Part { Code = "ELE-004", Description = "Bomba de Combustible Eléctrica", PartBrand = "Delphi", UnitPrice = 280000, Stock = 8, MinimumStock = 3, StorageLocation = "E2", PartCategoryId = categories["Eléctricos"] },
 
                 // Motor
-                new Part { Code = "MOT-001", Description = "Kit Banda de DistribuciÃ³n + Tensor", PartBrand = "Gates", UnitPrice = 320000, Stock = 10, MinimumStock = 3, StorageLocation = "F1", PartCategoryId = categories["Motor"] },
+                new Part { Code = "MOT-001", Description = "Kit Banda de Distribución + Tensor", PartBrand = "Gates", UnitPrice = 320000, Stock = 10, MinimumStock = 3, StorageLocation = "F1", PartCategoryId = categories["Motor"] },
                 new Part { Code = "MOT-002", Description = "Bomba de Agua con Empaque", PartBrand = "Aisin", UnitPrice = 195000, Stock = 12, MinimumStock = 3, StorageLocation = "F1", PartCategoryId = categories["Motor"] },
-                new Part { Code = "MOT-003", Description = "Juego de BujÃ­as Iridium (x4)", PartBrand = "NGK", UnitPrice = 150000, Stock = 40, MinimumStock = 10, StorageLocation = "F2", PartCategoryId = categories["Motor"] },
+                new Part { Code = "MOT-003", Description = "Juego de Bujías Iridium (x4)", PartBrand = "NGK", UnitPrice = 150000, Stock = 40, MinimumStock = 10, StorageLocation = "F2", PartCategoryId = categories["Motor"] },
                 new Part { Code = "MOT-004", Description = "Bobina de Encendido", PartBrand = "Denso", UnitPrice = 135000, Stock = 25, MinimumStock = 6, StorageLocation = "F2", PartCategoryId = categories["Motor"] },
                 new Part { Code = "MOT-005", Description = "Empaque Culata", PartBrand = "Fel-Pro", UnitPrice = 95000, Stock = 15, MinimumStock = 4, StorageLocation = "F3", PartCategoryId = categories["Motor"] },
 
-                // TransmisiÃ³n
-                new Part { Code = "TRA-001", Description = "Kit de Embrague (Prensa, Disco, Balinera)", PartBrand = "LUK", UnitPrice = 650000, Stock = 5, MinimumStock = 2, StorageLocation = "G1", PartCategoryId = categories["TransmisiÃ³n"] },
-                new Part { Code = "TRA-002", Description = "Cilindro Esclavo de Embrague", PartBrand = "Sachs", UnitPrice = 145000, Stock = 8, MinimumStock = 2, StorageLocation = "G1", PartCategoryId = categories["TransmisiÃ³n"] },
-                new Part { Code = "TRA-003", Description = "Aceite de TransmisiÃ³n Manual 75W-90 (Cuarto)", PartBrand = "Motul", UnitPrice = 42000, Stock = 30, MinimumStock = 10, StorageLocation = "G2", PartCategoryId = categories["TransmisiÃ³n"] },
-                new Part { Code = "TRA-004", Description = "Junta HomocinÃ©tica (Punta Eje)", PartBrand = "SKF", UnitPrice = 180000, Stock = 12, MinimumStock = 3, StorageLocation = "G2", PartCategoryId = categories["TransmisiÃ³n"] },
+                // Transmisión
+                new Part { Code = "TRA-001", Description = "Kit de Embrague (Prensa, Disco, Balinera)", PartBrand = "LUK", UnitPrice = 650000, Stock = 5, MinimumStock = 2, StorageLocation = "G1", PartCategoryId = categories["Transmisión"] },
+                new Part { Code = "TRA-002", Description = "Cilindro Esclavo de Embrague", PartBrand = "Sachs", UnitPrice = 145000, Stock = 8, MinimumStock = 2, StorageLocation = "G1", PartCategoryId = categories["Transmisión"] },
+                new Part { Code = "TRA-003", Description = "Aceite de Transmisión Manual 75W-90 (Cuarto)", PartBrand = "Motul", UnitPrice = 42000, Stock = 30, MinimumStock = 10, StorageLocation = "G2", PartCategoryId = categories["Transmisión"] },
+                new Part { Code = "TRA-004", Description = "Junta Homocinética (Punta Eje)", PartBrand = "SKF", UnitPrice = 180000, Stock = 12, MinimumStock = 3, StorageLocation = "G2", PartCategoryId = categories["Transmisión"] },
 
-                // BaterÃ­as
-                new Part { Code = "BAT-001", Description = "BaterÃ­a Libre Mantenimiento 12V 42Ah", PartBrand = "Mac", UnitPrice = 250000, Stock = 15, MinimumStock = 5, StorageLocation = "H1", PartCategoryId = categories["BaterÃ­as"] },
-                new Part { Code = "BAT-002", Description = "BaterÃ­a Alto DesempeÃ±o 12V 65Ah", PartBrand = "Bosch", UnitPrice = 380000, Stock = 10, MinimumStock = 3, StorageLocation = "H1", PartCategoryId = categories["BaterÃ­as"] },
-                new Part { Code = "BAT-003", Description = "BaterÃ­a Start-Stop AGM 12V 70Ah", PartBrand = "Varta", UnitPrice = 650000, Stock = 4, MinimumStock = 1, StorageLocation = "H2", PartCategoryId = categories["BaterÃ­as"] },
+                // Baterías
+                new Part { Code = "BAT-001", Description = "Batería Libre Mantenimiento 12V 42Ah", PartBrand = "Mac", UnitPrice = 250000, Stock = 15, MinimumStock = 5, StorageLocation = "H1", PartCategoryId = categories["Baterías"] },
+                new Part { Code = "BAT-002", Description = "Batería Alto Desempeño 12V 65Ah", PartBrand = "Bosch", UnitPrice = 380000, Stock = 10, MinimumStock = 3, StorageLocation = "H1", PartCategoryId = categories["Baterías"] },
+                new Part { Code = "BAT-003", Description = "Batería Start-Stop AGM 12V 70Ah", PartBrand = "Varta", UnitPrice = 650000, Stock = 4, MinimumStock = 1, StorageLocation = "H2", PartCategoryId = categories["Baterías"] },
 
-                // NeumÃ¡ticos
-                new Part { Code = "NEU-001", Description = "Llanta 185/65 R15 88H", PartBrand = "Michelin", UnitPrice = 320000, Stock = 20, MinimumStock = 8, StorageLocation = "I1", PartCategoryId = categories["NeumÃ¡ticos"] },
-                new Part { Code = "NEU-002", Description = "Llanta 205/55 R16 91V", PartBrand = "Bridgestone", UnitPrice = 410000, Stock = 16, MinimumStock = 8, StorageLocation = "I1", PartCategoryId = categories["NeumÃ¡ticos"] },
-                new Part { Code = "NEU-003", Description = "Llanta SUV 225/65 R17 102T", PartBrand = "Goodyear", UnitPrice = 580000, Stock = 12, MinimumStock = 4, StorageLocation = "I2", PartCategoryId = categories["NeumÃ¡ticos"] },
-                new Part { Code = "NEU-004", Description = "Llanta Todo Terreno 265/70 R16", PartBrand = "BFGoodrich", UnitPrice = 750000, Stock = 8, MinimumStock = 4, StorageLocation = "I2", PartCategoryId = categories["NeumÃ¡ticos"] },
+                // Neumáticos
+                new Part { Code = "NEU-001", Description = "Llanta 185/65 R15 88H", PartBrand = "Michelin", UnitPrice = 320000, Stock = 20, MinimumStock = 8, StorageLocation = "I1", PartCategoryId = categories["Neumáticos"] },
+                new Part { Code = "NEU-002", Description = "Llanta 205/55 R16 91V", PartBrand = "Bridgestone", UnitPrice = 410000, Stock = 16, MinimumStock = 8, StorageLocation = "I1", PartCategoryId = categories["Neumáticos"] },
+                new Part { Code = "NEU-003", Description = "Llanta SUV 225/65 R17 102T", PartBrand = "Goodyear", UnitPrice = 580000, Stock = 12, MinimumStock = 4, StorageLocation = "I2", PartCategoryId = categories["Neumáticos"] },
+                new Part { Code = "NEU-004", Description = "Llanta Todo Terreno 265/70 R16", PartBrand = "BFGoodrich", UnitPrice = 750000, Stock = 8, MinimumStock = 4, StorageLocation = "I2", PartCategoryId = categories["Neumáticos"] },
 
                 // Aire Acondicionado
                 new Part { Code = "AIR-001", Description = "Gas Refrigerante R134a (Cilindro 1kg)", PartBrand = "Dupont", UnitPrice = 110000, Stock = 10, MinimumStock = 3, StorageLocation = "J1", PartCategoryId = categories["Aire Acondicionado"] },
                 new Part { Code = "AIR-002", Description = "Compresor de Aire Acondicionado", PartBrand = "Denso", UnitPrice = 950000, Stock = 2, MinimumStock = 1, StorageLocation = "J1", PartCategoryId = categories["Aire Acondicionado"] },
 
-                // Luces e IluminaciÃ³n
-                new Part { Code = "LUC-001", Description = "Bombillo HalÃ³geno H4 55/60W", PartBrand = "Osram", UnitPrice = 25000, Stock = 50, MinimumStock = 15, StorageLocation = "K1", PartCategoryId = categories["Luces e IluminaciÃ³n"] },
-                new Part { Code = "LUC-002", Description = "Kit Bombillos LED H7 6000K", PartBrand = "Philips", UnitPrice = 180000, Stock = 20, MinimumStock = 5, StorageLocation = "K1", PartCategoryId = categories["Luces e IluminaciÃ³n"] },
-                new Part { Code = "LUC-003", Description = "Foco Piloto Trasero T20 (x2)", PartBrand = "Bosch", UnitPrice = 15000, Stock = 40, MinimumStock = 10, StorageLocation = "K2", PartCategoryId = categories["Luces e IluminaciÃ³n"] },
+                // Luces e Iluminación
+                new Part { Code = "LUC-001", Description = "Bombillo Halógeno H4 55/60W", PartBrand = "Osram", UnitPrice = 25000, Stock = 50, MinimumStock = 15, StorageLocation = "K1", PartCategoryId = categories["Luces e Iluminación"] },
+                new Part { Code = "LUC-002", Description = "Kit Bombillos LED H7 6000K", PartBrand = "Philips", UnitPrice = 180000, Stock = 20, MinimumStock = 5, StorageLocation = "K1", PartCategoryId = categories["Luces e Iluminación"] },
+                new Part { Code = "LUC-003", Description = "Foco Piloto Trasero T20 (x2)", PartBrand = "Bosch", UnitPrice = 15000, Stock = 40, MinimumStock = 10, StorageLocation = "K2", PartCategoryId = categories["Luces e Iluminación"] },
 
-                // CarrocerÃ­a
-                new Part { Code = "CAR-001", Description = "Plumillas Limpiaparabrisas 22\"", PartBrand = "Valeo", UnitPrice = 35000, Stock = 40, MinimumStock = 10, StorageLocation = "L1", PartCategoryId = categories["CarrocerÃ­a"] },
-                new Part { Code = "CAR-002", Description = "Grapas PlÃ¡sticas Retenedoras (x50)", PartBrand = "GenÃ©rico", UnitPrice = 20000, Stock = 30, MinimumStock = 10, StorageLocation = "L1", PartCategoryId = categories["CarrocerÃ­a"] },
-                new Part { Code = "CAR-003", Description = "Espejo Retrovisor Lateral (Cristal)", PartBrand = "Alkar", UnitPrice = 65000, Stock = 15, MinimumStock = 5, StorageLocation = "L2", PartCategoryId = categories["CarrocerÃ­a"] }
+                // Carrocería
+                new Part { Code = "CAR-001", Description = "Plumillas Limpiaparabrisas 22\"", PartBrand = "Valeo", UnitPrice = 35000, Stock = 40, MinimumStock = 10, StorageLocation = "L1", PartCategoryId = categories["Carrocería"] },
+                new Part { Code = "CAR-002", Description = "Grapas Plásticas Retenedoras (x50)", PartBrand = "Genérico", UnitPrice = 20000, Stock = 30, MinimumStock = 10, StorageLocation = "L1", PartCategoryId = categories["Carrocería"] },
+                new Part { Code = "CAR-003", Description = "Espejo Retrovisor Lateral (Cristal)", PartBrand = "Alkar", UnitPrice = 65000, Stock = 15, MinimumStock = 5, StorageLocation = "L2", PartCategoryId = categories["Carrocería"] }
             };
 
             context.Parts.AddRange(catalog);

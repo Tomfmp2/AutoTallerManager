@@ -28,6 +28,15 @@ public class ClientServiceOrderDto
     public string EntryDate { get; set; } = string.Empty;
     public string? DeliveryDate { get; set; }
     public string? ScheduledDate { get; set; }
+    public DateTime? ActualStartDate { get; set; }
+    public List<ClientOrderPartDto> Parts { get; set; } = new();
+}
+
+public class ClientOrderPartDto
+{
+    public string Codigo { get; set; } = string.Empty;
+    public string Descripcion { get; set; } = string.Empty;
+    public int Cantidad { get; set; }
 }
 
 public class GetClientHistoryQueryHandler : IRequestHandler<GetClientHistoryQuery, Result<ClientHistoryDto>>
@@ -71,6 +80,8 @@ public class GetClientHistoryQueryHandler : IRequestHandler<GetClientHistoryQuer
             .Include(so => so.OrderStatus)
             .Include(so => so.Mechanic)
                 .ThenInclude(m => m!.Person)
+            .Include(so => so.ServiceOrderParts)
+                .ThenInclude(sop => sop.Part)
             .Where(so => vehicleIds.Contains(so.VehicleId))
             .OrderByDescending(so => so.CreatedAt)
             .ToListAsync(cancellationToken);
@@ -88,10 +99,17 @@ public class GetClientHistoryQueryHandler : IRequestHandler<GetClientHistoryQuer
                 : null,
             EntryDate = so.EntryDate.ToString("dd/MM/yyyy"),
             DeliveryDate = (so.ActualDeliveryDate ?? so.EstimatedDeliveryDate)?.ToString("dd/MM/yyyy"),
-            ScheduledDate = so.ScheduledDate?.ToString("dd/MM/yyyy HH:mm")
+            ScheduledDate = so.ScheduledDate?.ToString("dd/MM/yyyy HH:mm"),
+            ActualStartDate = so.ActualStartDate,
+            Parts = so.ServiceOrderParts.Select(p => new ClientOrderPartDto
+            {
+                Codigo = p.Part?.Code ?? "",
+                Descripcion = p.Part?.Description ?? "",
+                Cantidad = p.Quantity
+            }).ToList()
         };
 
-        var completed = new[] { "Finalizado", "Entregado" };
+        var completed = new[] { "Finalizado", "Entregado", "Completada" };
 
         var dto = new ClientHistoryDto
         {
@@ -101,7 +119,7 @@ public class GetClientHistoryQueryHandler : IRequestHandler<GetClientHistoryQuer
                 .ToList(),
 
             UpcomingAppointments = allOrders
-                .Where(so => so.OrderStatus?.Name == "Pendiente" && so.ScheduledDate > DateTime.UtcNow)
+                .Where(so => !completed.Contains(so.OrderStatus?.Name ?? "") && so.OrderStatus?.Name != "Cancelada")
                 .OrderBy(so => so.ScheduledDate)
                 .Select(MapOrder)
                 .ToList()

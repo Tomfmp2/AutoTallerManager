@@ -9,9 +9,10 @@ public class FacturaDto
     public string ClienteNombre { get; set; } = null!;
     public string Vehiculo { get; set; } = null!;
     public DateTime FechaFactura { get; set; }
-    public List<DetalleOrdenDto> Detalles { get; set; } = new();
+    public string EstadoPago { get; set; } = null!;
+    public List<DetalleFacturaDto> Detalles { get; set; } = new();
     public decimal MontoRepuestos { get; set; }
-    public decimal ManodeObra { get; set; }
+    public decimal ManoDeObra { get; set; }
     public decimal Subtotal { get; set; }
     public decimal IVA { get; set; }
     public decimal Total { get; set; }

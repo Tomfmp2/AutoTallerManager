@@ -1,5 +1,6 @@
 using Application.Features.Facturas.Commands.GenerarFactura;
 using Application.Features.Facturas.Queries.GetFacturaById;
+using Application.Features.Facturas.Queries.GetFacturaByOrdenId;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -18,6 +19,14 @@ public class FacturasController : ControllerBase
     public async Task<IActionResult> GetById(int id)
     {
         var result = await _mediator.Send(new GetFacturaByIdQuery { Id = id });
+        return result.IsSuccess ? Ok(result.Value) : NotFound(result.Error);
+    }
+
+    /// <summary>Obtiene la factura de una orden de servicio específica.</summary>
+    [HttpGet("orden/{ordenId:int}")]
+    public async Task<IActionResult> GetByOrdenId(int ordenId)
+    {
+        var result = await _mediator.Send(new GetFacturaByOrdenIdQuery { OrdenId = ordenId });
         return result.IsSuccess ? Ok(result.Value) : NotFound(result.Error);
     }
 

@@ -1,5 +1,5 @@
 ﻿import { Outlet, NavLink, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, Users, Car, CalendarClock, Settings, LogOut, Package } from 'lucide-react';
+import { LayoutDashboard, Users, Car, CalendarClock, Settings, LogOut, Package } from '../components/icons';
 import LanguageSwitcher from '../components/LanguageSwitcher';
 import NotificationDropdown from '../components/NotificationDropdown';
 

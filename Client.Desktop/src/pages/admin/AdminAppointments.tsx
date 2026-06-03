@@ -1,5 +1,5 @@
 ﻿import React, { useState, useEffect } from 'react';
-import { Search, XCircle, CalendarClock, Clock, Tag } from 'lucide-react';
+import { Search, XCircle, CalendarClock, Clock, Tag } from '../../components/icons';
 
 export default function AdminAppointments() {
   const [appointments, setAppointments] = useState<any[]>([]);

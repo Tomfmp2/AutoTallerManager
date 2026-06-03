@@ -40,7 +40,42 @@ public class GenerarFacturaCommandHandler : IRequestHandler<GenerarFacturaComman
             .Where(sp => sp.ServiceOrderId == request.OrdenServicioId)
             .ToListAsync(cancellationToken);
 
-        var montoRepuestos = parts.Sum(p => p.Quantity * p.AppliedUnitPrice);
+        var details = new List<InvoiceDetail>();
+        decimal montoRepuestos = 0;
+
+        if (parts.Any())
+        {
+            montoRepuestos = parts.Sum(p => p.Quantity * p.AppliedUnitPrice);
+            details = parts.Select(p => new InvoiceDetail
+            {
+                Concept   = $"Repuesto ID {p.PartId}",
+                Quantity  = p.Quantity,
+                UnitPrice = p.AppliedUnitPrice,
+                Subtotal  = p.Quantity * p.AppliedUnitPrice
+            }).ToList();
+        }
+        else
+        {
+            // Fetch from diagnostic report
+            var diagReport = await _db.ServiceOrderReports
+                .Include(r => r.ReportParts).ThenInclude(rp => rp.Part)
+                .Where(r => r.ServiceOrderId == request.OrdenServicioId && r.IsDiagnostic)
+                .OrderByDescending(r => r.CreatedAt)
+                .FirstOrDefaultAsync(cancellationToken);
+
+            if (diagReport != null && diagReport.ReportParts != null)
+            {
+                montoRepuestos = diagReport.ReportParts.Sum(p => p.Quantity * p.UnitPriceSnapshot);
+                details = diagReport.ReportParts.Select(p => new InvoiceDetail
+                {
+                    Concept = p.Part?.Description ?? $"Repuesto ID {p.PartId}",
+                    Quantity = p.Quantity,
+                    UnitPrice = p.UnitPriceSnapshot,
+                    Subtotal = p.Quantity * p.UnitPriceSnapshot
+                }).ToList();
+            }
+        }
+
         var subtotal = montoRepuestos + request.ManodeObra;
         var iva      = subtotal * request.IVAPorcentaje;
         var total    = subtotal + iva;
@@ -56,13 +91,7 @@ public class GenerarFacturaCommandHandler : IRequestHandler<GenerarFacturaComman
             Taxes           = iva,
             Total           = total,
             PaymentStatus   = "Pendiente",
-            Details         = parts.Select(p => new InvoiceDetail
-            {
-                Concept   = $"Repuesto ID {p.PartId}",
-                Quantity  = p.Quantity,
-                UnitPrice = p.AppliedUnitPrice,
-                Subtotal  = p.Quantity * p.AppliedUnitPrice
-            }).ToList()
+            Details         = details
         };
 
         await _unitOfWork.Repository<Invoice>().AddAsync(invoice, cancellationToken);

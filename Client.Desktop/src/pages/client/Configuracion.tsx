@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AlertCircle, User, Mail, Phone, Calendar, Shield, BadgeCheck } from 'lucide-react';
+import { AlertCircle, User, Mail, Phone, Calendar, Shield, BadgeCheck } from '../../components/icons';
 
 interface ClientProfileDto {
   firstName: string;

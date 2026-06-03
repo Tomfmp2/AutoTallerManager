@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Globe } from 'lucide-react';
+import { Globe } from './icons';
 
 export default function LanguageSwitcher() {
   const { i18n } = useTranslation();

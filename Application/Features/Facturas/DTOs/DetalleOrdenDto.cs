@@ -1,10 +1,11 @@
 namespace Application.Features.Facturas.DTOs;
 
-public class DetalleOrdenDto
+/// <summary>
+/// Detalle de línea en una factura. Cada línea representa mano de obra o un repuesto.
+/// </summary>
+public class DetalleFacturaDto
 {
-    public Guid RepuestoId { get; set; }
-    public string RepuestoCodigo { get; set; } = null!;
-    public string RepuestoDescripcion { get; set; } = null!;
+    public string Concepto { get; set; } = null!;
     public int Cantidad { get; set; }
     public decimal PrecioUnitario { get; set; }
     public decimal Subtotal { get; set; }

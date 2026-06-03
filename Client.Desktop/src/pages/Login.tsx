@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { GoogleOAuthProvider, useGoogleLogin } from '@react-oauth/google';
-import { Wrench, AlertCircle, X, CheckCircle2 } from 'lucide-react';
+import { Wrench, AlertCircle, X, CheckCircle2 } from '../components/icons';
 
 const GOOGLE_CLIENT_ID = '995630653930-6nafcdrfnl0kh3lbtfltqckfln3ha2fl.apps.googleusercontent.com';
 

@@ -1,6 +1,6 @@
 import { Outlet, NavLink, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { LogOut, Wrench, Settings, Car, ClipboardList } from 'lucide-react';
+import { LogOut, Wrench, Settings, Car, ClipboardList } from '../components/icons';
 import { useEffect, useState } from 'react';
 import LanguageSwitcher from '../components/LanguageSwitcher';
 import NotificationDropdown from '../components/NotificationDropdown';

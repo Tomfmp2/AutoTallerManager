@@ -1,5 +1,5 @@
 ﻿import React, { useState, useEffect } from 'react';
-import { Users, Car, CalendarClock, DollarSign, TrendingUp } from 'lucide-react';
+import { Users, Car, CalendarClock, DollarSign, TrendingUp } from '../../components/icons';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, AreaChart, Area } from 'recharts';
 
 interface ChartData {

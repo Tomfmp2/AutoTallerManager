@@ -1,10 +1,7 @@
-﻿import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import {
-  AlertCircle, CheckCircle, Clock, Wrench, Calendar,
-  FileText, ChevronRight, Plus, DollarSign, XCircle, Package
-} from 'lucide-react';
-import AgendarCitaModal from '../../components/AgendarCitaModal';
+import { AlertCircle, Calendar, FileText, DollarSign, Activity, Package, CheckCircle, XCircle } from '../../components/icons';
+import ClientOrderCard from './ClientOrderCard';
 
 const API = 'http://localhost:5219';
 
@@ -19,6 +16,8 @@ interface ServiceOrderDto {
   entryDate: string;
   deliveryDate: string | null;
   scheduledDate: string | null;
+  actualStartDate?: string | null;
+  parts?: { codigo: string; descripcion: string; cantidad: number }[];
 }
 
 interface ClientHistoryDto {
@@ -59,7 +58,6 @@ export default function HistorialCitas() {
   const [error, setError] = useState('');
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTab: Tab = (searchParams.get('tab') as Tab) ?? 'historial';
-  const [isModalOpen, setIsModalOpen] = useState(false);
   const [expandedInvoice, setExpandedInvoice] = useState<number | null>(null);
   const [rejectReason, setRejectReason] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -133,11 +131,6 @@ export default function HistorialCitas() {
     finally { setSubmitting(false); }
   };
 
-  const handleCitaSuccess = () => {
-    loadData();
-    setTab('Revisiones');
-  };
-
   const pendingInvoices = invoices.filter(i => i.paymentStatus === 'PendienteAprobacion');
 
   if (loading) return (
@@ -173,14 +166,8 @@ export default function HistorialCitas() {
       <div className="flex justify-between items-end">
         <div>
           <h2 className="text-2xl font-black text-gray-900">Historial y Revisiones</h2>
-          <p className="text-sm text-gray-500 mt-1">Revisa tus servicios, Revisiones y facturas pendientes</p>
+          <p className="text-sm text-gray-500 mt-1">Revisa tus servicios, revisiones y facturas pendientes</p>
         </div>
-        <button
-          onClick={() => setIsModalOpen(true)}
-          className="flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold rounded-xl shadow-md shadow-blue-500/20 transition-all"
-        >
-          <Plus className="w-5 h-5" /> Agendar Revisión
-        </button>
       </div>
 
       {/* Alert facturas pendientes */}
@@ -204,7 +191,7 @@ export default function HistorialCitas() {
       <div className="bg-white rounded-2xl p-1.5 shadow-sm border border-gray-100 inline-flex gap-1">
         {[
           { id: 'historial', label: 'Historial', Icon: FileText, count: data?.history.length ?? 0 },
-          { id: 'Revisiones', label: 'Próximas Revisiones', Icon: Calendar, count: data?.upcomingAppointments.length ?? 0 },
+          { id: 'Revisiones', label: 'Revisiones en proceso', Icon: Activity, count: data?.upcomingAppointments.length ?? 0 },
           { id: 'facturas', label: 'Facturas', Icon: DollarSign, count: invoices.length, badge: pendingInvoices.length }
         ].map(({ id, label, Icon, count, badge }) => (
           <button
@@ -370,7 +357,7 @@ export default function HistorialCitas() {
               {activeTab === 'historial' ? <FileText className="w-8 h-8 text-gray-300" /> : <Calendar className="w-8 h-8 text-gray-300" />}
             </div>
             <h3 className="text-lg font-bold text-gray-700 mb-2">
-              {activeTab === 'historial' ? 'Sin historial de servicios' : 'Sin Revisiones programadas'}
+              {activeTab === 'historial' ? 'Sin historial de servicios' : 'Sin revisiones en proceso'}
             </h3>
             <p className="text-gray-400 text-sm max-w-xs">
               {activeTab === 'historial' ? 'Los servicios completados aparecerán aquí.' : 'Cuando el taller registre una Revisión para ti, aparecerá aquí.'}
@@ -381,50 +368,17 @@ export default function HistorialCitas() {
             {currentList.map(order => {
               const statusCls = statusColors[order.status] ?? 'bg-gray-100 text-gray-600';
               return (
-                <div key={order.id} className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 hover:shadow-md transition-shadow">
-                  <div className="flex items-start gap-4">
-                    <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
-                      activeTab === 'historial' ? 'bg-green-50' : 'bg-blue-50'
-                    }`}>
-                      {activeTab === 'historial'
-                        ? <CheckCircle className="w-6 h-6 text-green-500" />
-                        : <Clock className="w-6 h-6 text-blue-500" />}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-3 flex-wrap">
-                        <h4 className="font-bold text-gray-800">{order.serviceType}</h4>
-                        <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${statusCls}`}>
-                          {order.status?.replace(/([A-Z])/g, ' $1').trim()}
-                        </span>
-                      </div>
-                      <p className="text-sm text-gray-500 mt-1 flex items-center gap-1.5">
-                        <Wrench className="w-3.5 h-3.5 shrink-0" />
-                        {order.vehicle} Â· <span className="font-semibold">{order.licensePlate}</span>
-                      </p>
-                      {order.workPerformed && (
-                        <p className="text-sm text-gray-400 mt-2 line-clamp-2">{order.workPerformed}</p>
-                      )}
-                      <div className="flex flex-wrap gap-4 mt-2 text-xs text-gray-400 font-medium">
-                        <span>ðŸ“… {order.entryDate}</span>
-                        {order.scheduledDate && <span>ðŸ—“ <span className="text-blue-600">{order.scheduledDate}</span></span>}
-                        {order.deliveryDate && <span>âœ… {order.deliveryDate}</span>}
-                        {order.mechanic && <span>ðŸ”§ {order.mechanic}</span>}
-                      </div>
-                    </div>
-                    <ChevronRight className="w-4 h-4 text-gray-300 shrink-0 mt-1" />
-                  </div>
-                </div>
+                <ClientOrderCard 
+                  key={order.id} 
+                  order={order} 
+                  statusCls={statusCls} 
+                  activeTab={activeTab} 
+                />
               );
             })}
           </div>
         )
       )}
-
-      <AgendarCitaModal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        onSuccess={handleCitaSuccess}
-      />
     </div>
   );
 }

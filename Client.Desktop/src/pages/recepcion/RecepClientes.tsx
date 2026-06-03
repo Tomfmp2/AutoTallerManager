@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Search, User, Phone, Mail, Calendar, Plus, X, CheckCircle2, AlertCircle, MapPin } from 'lucide-react';
+import { Search, User, Phone, Mail, Calendar, Plus, X, CheckCircle2, AlertCircle, MapPin } from '../../components/icons';
 
 interface ClienteDto {
   id: number;

@@ -1,10 +1,9 @@
 import { useState, useEffect } from 'react';
-import { Users, Search, Activity, Mail } from 'lucide-react';
+import { Users, Search, Activity, Mail } from '../../components/icons';
 
 interface MechanicDto {
   id: number;
   name: string;
-  email: string;
   email: string;
   specialties: string[];
 }

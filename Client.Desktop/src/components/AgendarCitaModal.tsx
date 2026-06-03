@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Calendar, Clock, Wrench } from 'lucide-react';
+import { X, Calendar, Clock, Wrench } from './icons';
 
 interface VehicleDto {
   id: number;

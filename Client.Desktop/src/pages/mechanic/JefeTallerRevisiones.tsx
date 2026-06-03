@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CheckCircle, XCircle, AlertCircle, Calendar, Car, Clock, User, Package, Plus, Trash2 } from 'lucide-react';
+import { CheckCircle, XCircle, AlertCircle, Calendar, Car, Clock, User, Package, Plus, Trash2 } from '../../components/icons';
 
 const API = 'http://localhost:5219';
 
@@ -160,7 +160,7 @@ export default function JefeTallerRevisiones() {
       });
 
       if (res.ok) {
-        showMsg('ok', '✅ Revisión aprobada y cotizada correctamente.');
+        showMsg('ok', ' Revisión aprobada y cotizada correctamente.');
         fetchData();
       } else {
         const e = await res.json();
@@ -182,7 +182,7 @@ export default function JefeTallerRevisiones() {
         method: 'POST', headers,
         body: JSON.stringify({ serviceOrderId: orderId, reason })
       });
-      if (res.ok) { showMsg('ok', '❌ Revisión rechazada.'); fetchData(); }
+      if (res.ok) { showMsg('ok', ' Revisión rechazada.'); fetchData(); }
       else { const e = await res.json(); showMsg('err', e.message || 'Error al rechazar.'); }
     } catch { showMsg('err', 'Error de conexión.'); }
     finally { setSubmit(orderId, false); }

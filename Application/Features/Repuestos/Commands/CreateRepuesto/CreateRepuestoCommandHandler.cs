@@ -18,7 +18,6 @@ public class CreateRepuestoCommandHandler : IRequestHandler<CreateRepuestoComman
     {
         var part = new Part
         {
-            WorkshopId      = request.WorkshopId,
             PartCategoryId  = request.PartCategoryId,
             Code            = request.Codigo,
             Description     = request.Descripcion,
@@ -35,3 +34,4 @@ public class CreateRepuestoCommandHandler : IRequestHandler<CreateRepuestoComman
         return Result<int>.Success(part.Id);
     }
 }
+

@@ -17,6 +17,7 @@ public class UpdateUserCommand : IRequest<Result<bool>>
     public string Role { get; set; } = string.Empty;
     public bool IsActive { get; set; }
     public string? Phone { get; set; }
+    public System.Collections.Generic.List<int>? SpecialtyIds { get; set; }
 }
 
 public class UpdateUserCommandHandler : IRequestHandler<UpdateUserCommand, Result<bool>>
@@ -33,6 +34,7 @@ public class UpdateUserCommandHandler : IRequestHandler<UpdateUserCommand, Resul
         var user = await _context.Users
             .Include(u => u.Person)
             .Include(u => u.UserRoles)
+            .Include(u => u.UserSpecialties)
             .FirstOrDefaultAsync(u => u.Id == request.Id, cancellationToken);
 
         if (user == null) return Result<bool>.Failure("Usuario no encontrado.");
@@ -70,6 +72,26 @@ public class UpdateUserCommandHandler : IRequestHandler<UpdateUserCommand, Resul
                 UserId = user.Id,
                 RoleId = newRole.Id
             });
+        }
+
+        if (request.Role == "Mecanico" && request.SpecialtyIds != null)
+        {
+            _context.UserSpecialties.RemoveRange(user.UserSpecialties);
+            user.UserSpecialties.Clear();
+            
+            foreach (var spId in request.SpecialtyIds)
+            {
+                _context.UserSpecialties.Add(new UserSpecialty 
+                { 
+                    UserId = user.Id, 
+                    MechanicSpecialtyId = spId 
+                });
+            }
+        }
+        else if (request.Role != "Mecanico")
+        {
+            _context.UserSpecialties.RemoveRange(user.UserSpecialties);
+            user.UserSpecialties.Clear();
         }
 
         await _context.SaveChangesAsync(cancellationToken);

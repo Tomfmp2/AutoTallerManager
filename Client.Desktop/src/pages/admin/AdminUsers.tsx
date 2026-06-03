@@ -11,6 +11,13 @@ interface UserAdminDto {
   lastName: string;
   phone?: string;
   isActive: boolean;
+  specialtyIds?: number[];
+}
+
+interface SpecialtyDto {
+  id: number;
+  name: string;
+  description: string;
 }
 
 export default function AdminUsers() {
@@ -19,6 +26,7 @@ export default function AdminUsers() {
   const [loading, setLoading] = useState(false);
   const [editingUser, setEditingUser] = useState<UserAdminDto | null>(null);
   const [userToDelete, setUserToDelete] = useState<number | null>(null);
+  const [specialties, setSpecialties] = useState<SpecialtyDto[]>([]);
   
   const [alertInfo, setAlertInfo] = useState<{ type: AlertType; message: string }>({ type: null, message: '' });
 
@@ -36,7 +44,8 @@ export default function AdminUsers() {
     email: '',
     phone: '',
     password: '',
-    roleName: 'Cliente'
+    roleName: 'Cliente',
+    specialtyIds: [] as number[]
   });
 
   const fetchUsers = async () => {
@@ -60,8 +69,23 @@ export default function AdminUsers() {
     }
   };
 
+  const fetchSpecialties = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch('http://localhost:5219/api/specialties', {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) {
+        setSpecialties(await res.json());
+      }
+    } catch (e) {
+      console.error("Error fetching specialties:", e);
+    }
+  };
+
   useEffect(() => {
     fetchUsers();
+    fetchSpecialties();
   }, []);
 
   const handleUpdate = async (e: React.FormEvent) => {
@@ -151,13 +175,14 @@ export default function AdminUsers() {
           lastName: newUser.lastName,
           email: newUser.email,
           phone: newUser.phone,
-          password: newUser.password
+          password: newUser.password,
+          specialtyIds: newUser.roleName === 'Mecanico' ? newUser.specialtyIds : []
         })
       });
       
       if (res.ok) {
         setIsCreating(false);
-        setNewUser({ firstName: '', lastName: '', email: '', phone: '', password: '', roleName: 'Cliente' });
+        setNewUser({ firstName: '', lastName: '', email: '', phone: '', password: '', roleName: 'Cliente', specialtyIds: [] });
         fetchUsers();
         setAlertInfo({ type: 'success', message: 'Usuario creado exitosamente.' });
       } else {
@@ -381,6 +406,33 @@ export default function AdminUsers() {
                 </select>
               </div>
 
+              {newUser.roleName === 'Mecanico' && (
+                <div>
+                  <label className="block text-sm font-bold text-gray-700 mb-2">Especialidades / Cargos</label>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-48 overflow-y-auto p-2 border border-gray-200 rounded-xl bg-gray-50">
+                    {specialties.map(sp => (
+                      <label key={sp.id} className="flex items-start gap-2 cursor-pointer p-1">
+                        <input 
+                          type="checkbox" 
+                          className="mt-1"
+                          checked={newUser.specialtyIds.includes(sp.id)}
+                          onChange={e => {
+                            if (e.target.checked) {
+                              setNewUser({...newUser, specialtyIds: [...newUser.specialtyIds, sp.id]});
+                            } else {
+                              setNewUser({...newUser, specialtyIds: newUser.specialtyIds.filter(id => id !== sp.id)});
+                            }
+                          }}
+                        />
+                        <div>
+                          <p className="text-xs font-bold text-gray-800">{sp.name}</p>
+                        </div>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <div className="pt-4 flex gap-3">
                 <button type="button" onClick={() => setIsCreating(false)} className="flex-1 px-4 py-2 bg-gray-100 text-gray-700 font-bold rounded-xl hover:bg-gray-200 transition-colors">
                   Cancelar
@@ -430,6 +482,34 @@ export default function AdminUsers() {
                   <option value="Admin">Administrador</option>
                 </select>
               </div>
+
+              {editingUser.role === 'Mecanico' && (
+                <div>
+                  <label className="block text-sm font-bold text-gray-700 mb-2">Especialidades / Cargos</label>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-48 overflow-y-auto p-2 border border-gray-200 rounded-xl bg-gray-50">
+                    {specialties.map(sp => (
+                      <label key={sp.id} className="flex items-start gap-2 cursor-pointer p-1">
+                        <input 
+                          type="checkbox" 
+                          className="mt-1"
+                          checked={(editingUser.specialtyIds || []).includes(sp.id)}
+                          onChange={e => {
+                            const currentIds = editingUser.specialtyIds || [];
+                            if (e.target.checked) {
+                              setEditingUser({...editingUser, specialtyIds: [...currentIds, sp.id]});
+                            } else {
+                              setEditingUser({...editingUser, specialtyIds: currentIds.filter(id => id !== sp.id)});
+                            }
+                          }}
+                        />
+                        <div>
+                          <p className="text-xs font-bold text-gray-800">{sp.name}</p>
+                        </div>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               <div className="flex items-center gap-3 pt-2">
                 <label className="relative inline-flex items-center cursor-pointer">

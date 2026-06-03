@@ -10,7 +10,6 @@ namespace Application.Features.Facturas.Commands.GenerarFactura;
 
 public class GenerarFacturaCommand : IRequest<Result<int>>
 {
-    public int WorkshopId      { get; set; }
     public int OrdenServicioId { get; set; }
     public int MetodoPagoId    { get; set; }
     public decimal ManodeObra  { get; set; }
@@ -48,7 +47,6 @@ public class GenerarFacturaCommandHandler : IRequestHandler<GenerarFacturaComman
 
         var invoice = new Invoice
         {
-            WorkshopId      = request.WorkshopId,
             ServiceOrderId  = request.OrdenServicioId,
             PaymentMethodId = request.MetodoPagoId,
             InvoiceNumber   = $"FAC-{DateTime.UtcNow:yyyyMMdd}-{request.OrdenServicioId:D6}",
@@ -72,3 +70,4 @@ public class GenerarFacturaCommandHandler : IRequestHandler<GenerarFacturaComman
         return Result<int>.Success(invoice.Id);
     }
 }
+

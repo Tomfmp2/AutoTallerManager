@@ -1,4 +1,4 @@
-﻿using Domain.Entities;
+using Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -12,7 +12,6 @@ public class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
         builder.HasKey(i => i.Id);
         builder.Property(i => i.Id).HasColumnName("IdFactura");
 
-        builder.Property(i => i.WorkshopId).HasColumnName("IdTaller").IsRequired();
         builder.Property(i => i.ServiceOrderId).HasColumnName("IdOrdenServicio").IsRequired();
         builder.Property(i => i.PaymentMethodId).HasColumnName("IdMetodoPago").IsRequired();
 
@@ -29,10 +28,9 @@ public class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
         builder.Property(i => i.LastModifiedAt).HasColumnName("FechaModificacion");
 
         // Relaciones
-        builder.HasOne(i => i.Workshop).WithMany().HasForeignKey(i => i.WorkshopId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(i => i.ServiceOrder).WithOne(o => o.Invoice).HasForeignKey<Invoice>(i => i.ServiceOrderId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(i => i.PaymentMethod).WithMany().HasForeignKey(i => i.PaymentMethodId).OnDelete(DeleteBehavior.Restrict);
 
-        builder.HasIndex(i => new { i.WorkshopId, i.InvoiceNumber }).IsUnique();
     }
 }
+

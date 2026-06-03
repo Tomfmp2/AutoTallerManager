@@ -4,7 +4,6 @@ namespace Domain.Entities;
 
 public class Audit : BaseEntity
 {
-    public int WorkshopId { get; set; }
     public int UserId { get; set; }
     public int AuditActionTypeId { get; set; }
     public string AffectedEntity { get; set; } = string.Empty;
@@ -16,7 +15,6 @@ public class Audit : BaseEntity
 
     // Navegacion
 
-    public Workshop? Workshop { get; set; }
     public User? User { get; set; }
     public AuditActionType? AuditActionType { get; set; }
 }

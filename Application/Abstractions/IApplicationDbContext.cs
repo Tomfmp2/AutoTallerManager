@@ -35,10 +35,11 @@ public interface IApplicationDbContext
     DbSet<Invoice> Invoices { get; }
     DbSet<InvoiceDetail> InvoiceDetails { get; }
     DbSet<PaymentMethod> PaymentMethods { get; }
-    DbSet<Workshop> Workshops { get; }
     DbSet<Notification> Notifications { get; }
     DbSet<Audit> Audits { get; }
     DbSet<PersonDocument> PersonDocuments { get; }
+    DbSet<MechanicSpecialty> MechanicSpecialties { get; }
+    DbSet<UserSpecialty> UserSpecialties { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

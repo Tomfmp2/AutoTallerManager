@@ -1,4 +1,4 @@
-﻿using Domain.Entities;
+using Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -12,7 +12,6 @@ public class AuditConfiguration : IEntityTypeConfiguration<Audit>
         builder.HasKey(a => a.Id);
         builder.Property(a => a.Id).HasColumnName("IdAuditoria");
 
-        builder.Property(a => a.WorkshopId).HasColumnName("IdTaller").IsRequired();
         builder.Property(a => a.UserId).HasColumnName("IdUsuario").IsRequired();
         builder.Property(a => a.AuditActionTypeId).HasColumnName("IdTipoAccionAuditoria").IsRequired();
 
@@ -26,7 +25,6 @@ public class AuditConfiguration : IEntityTypeConfiguration<Audit>
         builder.Property(a => a.NewValues).HasColumnName("ValoresNuevos").HasColumnType("JSONB"); // Perfecto para Postgres
 
         // Relaciones
-        builder.HasOne(a => a.Workshop).WithMany().HasForeignKey(a => a.WorkshopId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(a => a.User).WithMany().HasForeignKey(a => a.UserId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(a => a.AuditActionType).WithMany().HasForeignKey(a => a.AuditActionTypeId).OnDelete(DeleteBehavior.Restrict);
     }

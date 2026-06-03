@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, Calendar, Clock, Wrench } from 'lucide-react';
 
 interface VehicleDto {
@@ -168,7 +168,7 @@ export default function AgendarCitaModal({ isOpen, onClose, onSuccess }: Agendar
                   <option value="">Seleccione el servicio...</option>
                   {serviceTypes.map(s => (
                     <option key={s.id} value={s.id}>
-                      {s.name} {s.estimatedDurationHours > 0 ? `(~${s.estimatedDurationHours}h)` : ''}
+                      {s.name}
                     </option>
                   ))}
                 </select>

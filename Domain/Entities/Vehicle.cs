@@ -4,7 +4,6 @@ namespace Domain.Entities;
 
 public class Vehicle : BaseEntity
 {
-    public int WorkshopId { get; set; }
     public int ModelId { get; set; }
     public int ColorId { get; set; }
     public string? LicensePlate { get; set; }
@@ -20,7 +19,6 @@ public class Vehicle : BaseEntity
     public DateTime? LastModifiedAt { get; set; }
 
     // Navegacion
-    public Workshop? Workshop { get; set; }
     public VehicleModel? Model { get; set; }
     public VehicleColor? Color { get; set; }
     public ICollection<VehicleOwnerHistory> OwnerHistories { get; set; } = new List<VehicleOwnerHistory>();

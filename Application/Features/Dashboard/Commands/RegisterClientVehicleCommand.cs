@@ -55,7 +55,6 @@ public class RegisterClientVehicleCommandHandler : IRequestHandler<RegisterClien
             // This handles users created via admin panel or Google login before auto-creation existed
             customer = new Customer
             {
-                WorkshopId = user.WorkshopId,
                 PersonId = user.Person.Id,
                 IsActive = true
             };
@@ -75,7 +74,7 @@ public class RegisterClientVehicleCommandHandler : IRequestHandler<RegisterClien
         {
             var plate = request.LicensePlate.Trim().ToUpper();
             var plateExists = await _db.Vehicles
-                .AnyAsync(v => v.LicensePlate == plate && v.WorkshopId == customer.WorkshopId, cancellationToken);
+.AnyAsync(v => v.LicensePlate == plate, cancellationToken);
 
             if (plateExists)
                 return Result<int>.Failure($"La matrícula '{plate}' ya está registrada en el sistema.");
@@ -86,7 +85,6 @@ public class RegisterClientVehicleCommandHandler : IRequestHandler<RegisterClien
         // 4. Create vehicle
         var vehicle = new Vehicle
         {
-            WorkshopId = customer.WorkshopId,
             ModelId = request.ModelId,
             ColorId = request.ColorId,
             LicensePlate = string.IsNullOrWhiteSpace(request.LicensePlate) ? null : request.LicensePlate,
@@ -132,3 +130,4 @@ public class RegisterClientVehicleCommandHandler : IRequestHandler<RegisterClien
         return Result<int>.Success(vehicle.Id);
     }
 }
+

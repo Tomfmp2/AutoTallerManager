@@ -33,6 +33,7 @@ public class CreateClienteCommandHandler : IRequestHandler<CreateClienteCommand,
         {
             emailDomain = new EmailDomain { Domain = domainName };
             await emailDomainRepo.AddAsync(emailDomain, cancellationToken);
+            await _unitOfWork.CommitAsync(cancellationToken);
         }
 
         var phoneCodeRepo = _unitOfWork.Repository<PhoneCode>();
@@ -42,6 +43,7 @@ public class CreateClienteCommandHandler : IRequestHandler<CreateClienteCommand,
         {
             phoneCode = new PhoneCode { Code = "+57", Country = "Colombia" };
             await phoneCodeRepo.AddAsync(phoneCode, cancellationToken);
+            await _unitOfWork.CommitAsync(cancellationToken);
         }
 
         var person = new Person
@@ -53,7 +55,7 @@ public class CreateClienteCommandHandler : IRequestHandler<CreateClienteCommand,
                 new PersonEmail
                 {
                     EmailUser = emailUser,
-                    EmailDomain = emailDomain,
+                    EmailDomainId = emailDomain.Id,
                     IsPrimary = true
                 }
             },
@@ -62,7 +64,7 @@ public class CreateClienteCommandHandler : IRequestHandler<CreateClienteCommand,
                 new PersonPhone
                 {
                     PhoneNumber = request.Telefono,
-                    PhoneCode = phoneCode,
+                    PhoneCodeId = phoneCode.Id,
                     IsPrimary = true
                 }
             }
@@ -72,7 +74,6 @@ public class CreateClienteCommandHandler : IRequestHandler<CreateClienteCommand,
 
         var customer = new Customer
         {
-            WorkshopId = request.WorkshopId,
             Person = person,
             AddressStreet = request.Direccion,
             IsActive = true
@@ -84,3 +85,4 @@ public class CreateClienteCommandHandler : IRequestHandler<CreateClienteCommand,
         return Result<int>.Success(customer.Id);
     }
 }
+

@@ -1,4 +1,4 @@
-﻿import { Outlet, NavLink, useNavigate } from 'react-router-dom';
+import { Outlet, NavLink, useNavigate } from 'react-router-dom';
 import { 
   LogOut, 
   LayoutDashboard, 
@@ -16,6 +16,7 @@ const navItems = [
   { to: '/recepcion/clientes', icon: <Users className="w-5 h-5" />, label: 'Clientes' },
   { to: '/recepcion/vehiculos', icon: <Car className="w-5 h-5" />, label: 'Vehículos' },
   { to: '/recepcion/Revisiones', icon: <Calendar className="w-5 h-5" />, label: 'Revisiones' },
+  { to: '/recepcion/mecanicos', icon: <Users className="w-5 h-5" />, label: 'Mecánicos' },
 ];
 
 export default function RecepcionLayout() {

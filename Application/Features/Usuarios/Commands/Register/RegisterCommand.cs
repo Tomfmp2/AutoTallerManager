@@ -8,13 +8,13 @@ namespace Application.Features.Usuarios.Commands.Register;
 
 public class RegisterCommand : IRequest<Result<int>>
 {
-    public int WorkshopId  { get; set; }
     public string RoleName { get; set; } = null!;
     public string FirstName { get; set; } = null!;
     public string LastName  { get; set; } = null!;
     public string Email    { get; set; } = null!;
     public string Password { get; set; } = null!;
     public string? Phone   { get; set; }
+    public List<int>? SpecialtyIds { get; set; }
 }
 
 public class RegisterCommandHandler : IRequestHandler<RegisterCommand, Result<int>>
@@ -43,7 +43,7 @@ public class RegisterCommandHandler : IRequestHandler<RegisterCommand, Result<in
             var emailExists = await _db.PersonEmails.IgnoreQueryFilters()
                 .AnyAsync(e => e.EmailUser.ToLower() == emailUser.ToLower() && e.EmailDomainId == domain.Id, cancellationToken);
             if (emailExists)
-                return Result<int>.Failure("correo ya registrado");
+                return Result<int>.Failure("ese correo ya pertenece a un usuario");
         }
 
         // Check Phone Uniqueness (if phone is provided, ignoring query filters)
@@ -52,7 +52,7 @@ public class RegisterCommandHandler : IRequestHandler<RegisterCommand, Result<in
             var phoneExists = await _db.Persons.IgnoreQueryFilters()
                 .AnyAsync(p => p.Phone == request.Phone, cancellationToken);
             if (phoneExists)
-                return Result<int>.Failure("telefono ya registrado");
+                return Result<int>.Failure("ese numero de telefono ya pertenece a un usuario");
         }
 
         var role = await _db.Roles.FirstOrDefaultAsync(r => r.Name == request.RoleName, cancellationToken);
@@ -92,7 +92,6 @@ public class RegisterCommandHandler : IRequestHandler<RegisterCommand, Result<in
         {
             var customer = new Customer
             {
-                WorkshopId = request.WorkshopId,
                 Person = person,
                 IsActive = true
             };
@@ -101,7 +100,6 @@ public class RegisterCommandHandler : IRequestHandler<RegisterCommand, Result<in
 
         var user = new User
         {
-            WorkshopId   = request.WorkshopId,
             Person       = person,
             PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password),
             IsActive     = true,
@@ -110,6 +108,12 @@ public class RegisterCommandHandler : IRequestHandler<RegisterCommand, Result<in
                 new UserRole { Role = role }
             }
         };
+
+        if (role.Name == "Mecanico" && request.SpecialtyIds != null && request.SpecialtyIds.Any())
+        {
+            user.UserSpecialties = request.SpecialtyIds.Select(id => new UserSpecialty { MechanicSpecialtyId = id }).ToList();
+        }
+
         _db.Users.Add(user);
         
         await _db.SaveChangesAsync(cancellationToken);
@@ -117,3 +121,4 @@ public class RegisterCommandHandler : IRequestHandler<RegisterCommand, Result<in
         return Result<int>.Success(user.Id);
     }
 }
+

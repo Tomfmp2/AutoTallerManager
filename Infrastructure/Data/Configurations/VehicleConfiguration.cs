@@ -12,7 +12,6 @@ public class VehicleConfiguration : IEntityTypeConfiguration<Vehicle>
         builder.HasKey(v => v.Id);
         builder.Property(v => v.Id).HasColumnName("IdVehiculo");
 
-        builder.Property(v => v.WorkshopId).HasColumnName("IdTaller").IsRequired();
         builder.Property(v => v.ModelId).HasColumnName("IdModelo").IsRequired();
         builder.Property(v => v.ColorId).HasColumnName("IdColor").IsRequired();
 
@@ -30,11 +29,6 @@ public class VehicleConfiguration : IEntityTypeConfiguration<Vehicle>
         builder.Property(v => v.LastModifiedAt).HasColumnName("FechaModificacion");
 
         // Relaciones
-        builder.HasOne(v => v.Workshop)
-            .WithMany()
-            .HasForeignKey(v => v.WorkshopId)
-            .OnDelete(DeleteBehavior.Restrict);
-
         builder.HasOne(v => v.Model)
             .WithMany()
             .HasForeignKey(v => v.ModelId)
@@ -45,10 +39,12 @@ public class VehicleConfiguration : IEntityTypeConfiguration<Vehicle>
             .HasForeignKey(v => v.ColorId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        builder.HasIndex(v => new { v.WorkshopId, v.VIN }).IsUnique();
 
-        builder.HasIndex(v => new { v.WorkshopId, v.LicensePlate }).IsUnique().HasFilter("\"Placa\" IS NOT NULL");
 
+        builder.HasIndex(v => v.VIN).IsUnique();
+        builder.HasIndex(v => v.LicensePlate).IsUnique().HasFilter("\"Placa\" IS NOT NULL");
         builder.HasQueryFilter(v => v.IsActive);
     }
 }
+
+

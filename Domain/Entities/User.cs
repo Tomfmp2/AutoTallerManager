@@ -1,10 +1,9 @@
-﻿using Domain.Common;
+using Domain.Common;
 
 namespace Domain.Entities;
 
 public class User : BaseEntity
 {
-    public int WorkshopId { get; set; }
     public int PersonId { get; set; }
     public string PasswordHash { get; set; } = string.Empty;
     public string? RefreshToken { get; set; }
@@ -16,7 +15,7 @@ public class User : BaseEntity
 
     // Navegacion
 
-    public Workshop? Workshop { get; set; }
     public Person? Person { get; set; }
     public ICollection<UserRole> UserRoles { get; set; } = new List<UserRole>();
+    public ICollection<UserSpecialty> UserSpecialties { get; set; } = new List<UserSpecialty>();
 }

@@ -4,7 +4,6 @@ namespace Domain.Entities;
 
 public class ServiceOrder : BaseEntity
 {
-    public int WorkshopId { get; set; }
     public int VehicleId { get; set; }
     public int ServiceTypeId { get; set; }
     public int? MechanicId { get; set; }
@@ -20,7 +19,6 @@ public class ServiceOrder : BaseEntity
     public DateTime? LastModifiedAt { get; set; }
     
     // Navegacion
-    public Workshop? Workshop { get; set; }
     public Vehicle? Vehicle { get; set; }
     public ServiceType? ServiceType { get; set; }
     public User? Mechanic { get; set; }

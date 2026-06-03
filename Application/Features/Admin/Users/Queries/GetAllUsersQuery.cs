@@ -18,6 +18,7 @@ public class UserAdminDto
     public string LastName { get; set; } = string.Empty;
     public string Phone { get; set; } = string.Empty;
     public bool IsActive { get; set; }
+    public List<int>? SpecialtyIds { get; set; }
 }
 
 public class GetAllUsersQuery : IRequest<Result<List<UserAdminDto>>>
@@ -42,6 +43,7 @@ public class GetAllUsersQueryHandler : IRequestHandler<GetAllUsersQuery, Result<
                     .ThenInclude(e => e.EmailDomain)
             .Include(u => u.UserRoles)
                 .ThenInclude(ur => ur.Role)
+            .Include(u => u.UserSpecialties)
             .AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(request.SearchTerm))
@@ -68,7 +70,8 @@ public class GetAllUsersQueryHandler : IRequestHandler<GetAllUsersQuery, Result<
                 Role = u.UserRoles.FirstOrDefault()?.Role?.Name ?? "",
                 FirstName = u.Person != null ? u.Person.FirstName : "",
                 LastName = u.Person != null ? u.Person.LastName : "",
-                Phone = u.Person != null ? u.Person.Phone ?? "" : ""
+                Phone = u.Person != null ? u.Person.Phone ?? "" : "",
+                SpecialtyIds = u.UserSpecialties?.Select(us => us.MechanicSpecialtyId).ToList() ?? new List<int>()
             };
         }).ToList();
 

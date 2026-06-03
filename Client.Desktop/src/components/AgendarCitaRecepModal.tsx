@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { X, Calendar, Clock, Wrench, User } from 'lucide-react';
 
 interface ClienteDto {
@@ -221,7 +221,7 @@ export default function AgendarCitaRecepModal({ isOpen, onClose, onSuccess }: Ag
                   <option value="">Seleccione el servicio...</option>
                   {serviceTypes.map(s => (
                     <option key={s.id} value={s.id}>
-                      {s.name} {s.estimatedDurationHours > 0 ? `(~${s.estimatedDurationHours}h)` : ''}
+                      {s.name}
                     </option>
                   ))}
                 </select>

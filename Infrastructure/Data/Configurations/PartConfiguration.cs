@@ -1,4 +1,4 @@
-﻿using Domain.Entities;
+using Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -12,7 +12,6 @@ public class PartConfiguration : IEntityTypeConfiguration<Part>
         builder.HasKey(p => p.Id);
         builder.Property(p => p.Id).HasColumnName("IdRepuesto");
 
-        builder.Property(p => p.WorkshopId).HasColumnName("IdTaller").IsRequired();
         builder.Property(p => p.PartCategoryId).HasColumnName("IdCategoriaRepuesto").IsRequired();
 
         builder.Property(p => p.Code).HasColumnName("Codigo").HasMaxLength(50).IsRequired();
@@ -33,17 +32,14 @@ public class PartConfiguration : IEntityTypeConfiguration<Part>
         builder.Property(p => p.LastModifiedAt).HasColumnName("FechaModificacion");
 
         // Relaciones
-        builder.HasOne(p => p.Workshop)
-            .WithMany()
-            .HasForeignKey(p => p.WorkshopId)
-            .OnDelete(DeleteBehavior.Restrict);
-
         builder.HasOne(p => p.Category)
             .WithMany()
             .HasForeignKey(p => p.PartCategoryId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        builder.HasIndex(p => new { p.WorkshopId, p.Code }).IsUnique();
+        builder.HasIndex(p => p.Code).IsUnique();
         builder.HasQueryFilter(p => p.IsActive);
     }
 }
+
+

@@ -1,4 +1,4 @@
-﻿using Domain.Entities;
+using Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -12,7 +12,6 @@ public class CustomerConfiguration : IEntityTypeConfiguration<Customer>
         builder.HasKey(c => c.Id);
         builder.Property(c => c.Id).HasColumnName("IdCliente");
 
-        builder.Property(c => c.WorkshopId).HasColumnName("IdTaller").IsRequired();
         builder.Property(c => c.PersonId).HasColumnName("IdPersona").IsRequired();
 
         // Direcciones desnormalizadas
@@ -28,17 +27,14 @@ public class CustomerConfiguration : IEntityTypeConfiguration<Customer>
         builder.Property(c => c.LastModifiedAt).HasColumnName("FechaModificacion");
 
         // Relaciones
-        builder.HasOne(c => c.Workshop)
-            .WithMany()
-            .HasForeignKey(c => c.WorkshopId)
-            .OnDelete(DeleteBehavior.Restrict);
-
         builder.HasOne(c => c.Person)
             .WithMany()
             .HasForeignKey(c => c.PersonId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        builder.HasIndex(c => new { c.WorkshopId, c.PersonId }).IsUnique();
+        builder.HasIndex(c => c.PersonId).IsUnique();
         builder.HasQueryFilter(c => c.IsActive);
     }
 }
+
+

@@ -12,7 +12,6 @@ public class ServiceOrderConfiguration : IEntityTypeConfiguration<ServiceOrder>
         builder.HasKey(o => o.Id);
         builder.Property(o => o.Id).HasColumnName("IdOrdenServicio");
 
-        builder.Property(o => o.WorkshopId).HasColumnName("IdTaller").IsRequired();
         builder.Property(o => o.VehicleId).HasColumnName("IdVehiculo").IsRequired();
         builder.Property(o => o.ServiceTypeId).HasColumnName("IdTipoServicio").IsRequired();
         builder.Property(o => o.MechanicId).HasColumnName("IdMecanico");
@@ -31,7 +30,6 @@ public class ServiceOrderConfiguration : IEntityTypeConfiguration<ServiceOrder>
         builder.Property(o => o.LastModifiedAt).HasColumnName("FechaModificacion");
 
         // Relaciones
-        builder.HasOne(o => o.Workshop).WithMany().HasForeignKey(o => o.WorkshopId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(o => o.Vehicle).WithMany(v => v.ServiceOrders).HasForeignKey(o => o.VehicleId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(o => o.ServiceType).WithMany().HasForeignKey(o => o.ServiceTypeId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(o => o.Mechanic).WithMany().HasForeignKey(o => o.MechanicId).OnDelete(DeleteBehavior.Restrict);

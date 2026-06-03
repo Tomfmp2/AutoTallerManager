@@ -25,7 +25,6 @@ public class JwtService : IJwtService
         {
             new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
             new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
-            new Claim("WorkshopId", user.WorkshopId.ToString()),
             new Claim(ClaimTypes.Role, roleName)
         };
 

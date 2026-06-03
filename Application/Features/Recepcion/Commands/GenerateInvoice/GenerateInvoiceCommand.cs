@@ -48,7 +48,6 @@ public class GenerateInvoiceCommandHandler : IRequestHandler<GenerateInvoiceComm
 
         var invoice = new Invoice
         {
-            WorkshopId = order.WorkshopId,
             ServiceOrderId = order.Id,
             PaymentMethodId = 1, // Por defecto, luego el cliente o recepcionista lo actualizará
             InvoiceNumber = $"INV-{DateTime.UtcNow:yyyyMMdd}-{order.Id}",
@@ -103,3 +102,4 @@ public class GenerateInvoiceCommandHandler : IRequestHandler<GenerateInvoiceComm
         return Result<int>.Success(invoice.Id);
     }
 }
+

@@ -42,7 +42,7 @@ public class PublicRegisterCommandHandler : IRequestHandler<PublicRegisterComman
             var emailExists = await _db.PersonEmails.IgnoreQueryFilters()
                 .AnyAsync(e => e.EmailUser.ToLower() == emailUser.ToLower() && e.EmailDomainId == domain.Id, cancellationToken);
             if (emailExists)
-                return Result<int>.Failure("correo ya registrado");
+                return Result<int>.Failure("ese correo ya pertenece a un usuario");
         }
 
         // Check Phone Uniqueness (if phone is provided, ignoring query filters)
@@ -51,13 +51,8 @@ public class PublicRegisterCommandHandler : IRequestHandler<PublicRegisterComman
             var phoneExists = await _db.Persons.IgnoreQueryFilters()
                 .AnyAsync(p => p.Phone == request.Phone, cancellationToken);
             if (phoneExists)
-                return Result<int>.Failure("telefono ya registrado");
+                return Result<int>.Failure("ese numero de telefono ya pertenece a un usuario");
         }
-
-        // Obtener Taller por defecto
-        var defaultWorkshop = await _db.Workshops.FirstOrDefaultAsync(cancellationToken);
-        if (defaultWorkshop == null)
-            return Result<int>.Failure("No hay un taller configurado en el sistema.");
 
         // Obtener o crear dominio de correo
         var emailDomain = await _db.EmailDomains.FirstOrDefaultAsync(d => d.Domain == domainName, cancellationToken);
@@ -94,7 +89,6 @@ public class PublicRegisterCommandHandler : IRequestHandler<PublicRegisterComman
         // Crear registro de Cliente (Customer) asociado a la persona
         var customer = new Customer
         {
-            WorkshopId = defaultWorkshop.Id,
             Person = person,
             IsActive = true
         };
@@ -103,7 +97,6 @@ public class PublicRegisterCommandHandler : IRequestHandler<PublicRegisterComman
         // Crear usuario asociado
         var user = new User
         {
-            WorkshopId = defaultWorkshop.Id,
             Person = person,
             PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password),
             IsActive = true,
@@ -119,3 +112,5 @@ public class PublicRegisterCommandHandler : IRequestHandler<PublicRegisterComman
         return Result<int>.Success(user.Id);
     }
 }
+
+

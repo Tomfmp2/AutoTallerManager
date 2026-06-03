@@ -23,7 +23,6 @@ public class AutoTallerDbContext : DbContext, IApplicationDbContext
     public DbSet<Role> Roles => Set<Role>();
     public DbSet<AuditActionType> AuditActionTypes => Set<AuditActionType>();
 
-    public DbSet<Workshop> Workshops => Set<Workshop>();
     public DbSet<Person> Persons => Set<Person>();
     public DbSet<PersonDocument> PersonDocuments => Set<PersonDocument>();
     public DbSet<PersonEmail> PersonEmails => Set<PersonEmail>(); 
@@ -32,6 +31,8 @@ public class AutoTallerDbContext : DbContext, IApplicationDbContext
     public DbSet<Customer> Customers => Set<Customer>();
     public DbSet<User> Users => Set<User>();
     public DbSet<UserRole> UserRoles => Set<UserRole>();
+    public DbSet<MechanicSpecialty> MechanicSpecialties => Set<MechanicSpecialty>();
+    public DbSet<UserSpecialty> UserSpecialties => Set<UserSpecialty>();
 
     public DbSet<VehicleModel> VehicleModels => Set<VehicleModel>();
     public DbSet<Vehicle> Vehicles => Set<Vehicle>();

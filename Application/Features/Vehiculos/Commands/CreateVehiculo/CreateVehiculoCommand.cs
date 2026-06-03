@@ -5,7 +5,6 @@ namespace Application.Features.Vehiculos.Commands.CreateVehiculo;
 
 public class CreateVehiculoCommand : IRequest<Result<int>>
 {
-    public int WorkshopId { get; set; }
     public int CustomerId { get; set; }
     public int ModelId { get; set; }
     public int ColorId { get; set; }
@@ -15,3 +14,4 @@ public class CreateVehiculoCommand : IRequest<Result<int>>
     public int Kilometraje { get; set; }
     public string? Notas { get; set; }
 }
+

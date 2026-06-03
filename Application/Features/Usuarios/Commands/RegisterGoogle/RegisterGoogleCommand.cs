@@ -53,11 +53,6 @@ public class RegisterGoogleCommandHandler : IRequestHandler<RegisterGoogleComman
                 return Result<int>.Failure("telefono ya registrado");
         }
 
-        // Obtener Taller por defecto
-        var defaultWorkshop = await _db.Workshops.FirstOrDefaultAsync(cancellationToken);
-        if (defaultWorkshop == null)
-            return Result<int>.Failure("No hay un taller configurado en el sistema.");
-
         // Obtener o crear dominio de correo
         var emailDomain = await _db.EmailDomains.FirstOrDefaultAsync(d => d.Domain == domainName, cancellationToken);
         if (emailDomain == null)
@@ -93,7 +88,6 @@ public class RegisterGoogleCommandHandler : IRequestHandler<RegisterGoogleComman
         // Crear registro de Cliente (Customer) asociado a la persona
         var customer = new Customer
         {
-            WorkshopId = defaultWorkshop.Id,
             Person = person,
             IsActive = true
         };
@@ -103,7 +97,6 @@ public class RegisterGoogleCommandHandler : IRequestHandler<RegisterGoogleComman
         // Generamos un password aleatorio largo ya que el usuario usará Google para iniciar sesión.
         var user = new User
         {
-            WorkshopId = defaultWorkshop.Id,
             Person = person,
             PasswordHash = BCrypt.Net.BCrypt.HashPassword(Guid.NewGuid().ToString() + Guid.NewGuid().ToString()), 
             IsActive = true,
@@ -119,3 +112,5 @@ public class RegisterGoogleCommandHandler : IRequestHandler<RegisterGoogleComman
         return Result<int>.Success(user.Id);
     }
 }
+
+

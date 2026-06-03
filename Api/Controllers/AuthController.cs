@@ -46,9 +46,9 @@ public class AuthController : ControllerBase
         return result.IsSuccess ? Ok(new { UserId = result.Value }) : BadRequest(new { message = result.Error });
     }
 
-    /// <summary>Registro — solo Administrador puede crear usuarios</summary>
+    /// <summary>Registro — Administrador y Recepcionista pueden crear usuarios</summary>
     [HttpPost("register")]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = "Admin,Administrador,Recepcionista")]
     public async Task<IActionResult> Register([FromBody] RegisterCommand command)
     {
         var result = await _mediator.Send(command);

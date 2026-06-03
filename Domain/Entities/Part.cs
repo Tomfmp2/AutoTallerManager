@@ -7,7 +7,6 @@ namespace Domain.Entities;
 
 public class Part : BaseEntity
 {
-    public int WorkshopId { get; set; }
     public int PartCategoryId { get; set; }
     public string Code { get; set; } = string.Empty;
     public string? PartBrand { get; set; }
@@ -21,6 +20,5 @@ public class Part : BaseEntity
     public DateTime? LastModifiedAt { get; set; }
 
     // Navegacion
-    public Workshop? Workshop { get; set; }
     public PartCategory? Category { get; set; }
 }

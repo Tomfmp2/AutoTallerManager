@@ -66,17 +66,11 @@ namespace Infrastructure.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("IdUsuario");
 
-                    b.Property<int>("WorkshopId")
-                        .HasColumnType("integer")
-                        .HasColumnName("IdTaller");
-
                     b.HasKey("Id");
 
                     b.HasIndex("AuditActionTypeId");
 
                     b.HasIndex("UserId");
-
-                    b.HasIndex("WorkshopId");
 
                     b.ToTable("Auditorias", (string)null);
                 });
@@ -156,15 +150,9 @@ namespace Infrastructure.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("IdPersona");
 
-                    b.Property<int>("WorkshopId")
-                        .HasColumnType("integer")
-                        .HasColumnName("IdTaller");
-
                     b.HasKey("Id");
 
-                    b.HasIndex("PersonId");
-
-                    b.HasIndex("WorkshopId", "PersonId")
+                    b.HasIndex("PersonId")
                         .IsUnique();
 
                     b.ToTable("Clientes", (string)null);
@@ -301,18 +289,11 @@ namespace Infrastructure.Migrations
                         .HasColumnType("numeric(12,2)")
                         .HasColumnName("Total");
 
-                    b.Property<int>("WorkshopId")
-                        .HasColumnType("integer")
-                        .HasColumnName("IdTaller");
-
                     b.HasKey("Id");
 
                     b.HasIndex("PaymentMethodId");
 
                     b.HasIndex("ServiceOrderId")
-                        .IsUnique();
-
-                    b.HasIndex("WorkshopId", "InvoiceNumber")
                         .IsUnique();
 
                     b.ToTable("Facturas", (string)null);
@@ -356,6 +337,37 @@ namespace Infrastructure.Migrations
                     b.HasIndex("InvoiceId");
 
                     b.ToTable("DetallesFactura", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Entities.MechanicSpecialty", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("CargosMecanico", (string)null);
                 });
 
             modelBuilder.Entity("Domain.Entities.Notification", b =>
@@ -496,16 +508,12 @@ namespace Infrastructure.Migrations
                         .HasColumnType("numeric(12,2)")
                         .HasColumnName("PrecioUnitario");
 
-                    b.Property<int>("WorkshopId")
-                        .HasColumnType("integer")
-                        .HasColumnName("IdTaller");
-
                     b.HasKey("Id");
 
-                    b.HasIndex("PartCategoryId");
-
-                    b.HasIndex("WorkshopId", "Code")
+                    b.HasIndex("Code")
                         .IsUnique();
+
+                    b.HasIndex("PartCategoryId");
 
                     b.ToTable("Repuestos", (string)null);
                 });
@@ -866,10 +874,6 @@ namespace Infrastructure.Migrations
                         .HasColumnType("TEXT")
                         .HasColumnName("TrabajoRealizado");
 
-                    b.Property<int>("WorkshopId")
-                        .HasColumnType("integer")
-                        .HasColumnName("IdTaller");
-
                     b.HasKey("Id");
 
                     b.HasIndex("MechanicId");
@@ -881,8 +885,6 @@ namespace Infrastructure.Migrations
                     b.HasIndex("ServiceTypeId");
 
                     b.HasIndex("VehicleId");
-
-                    b.HasIndex("WorkshopId");
 
                     b.ToTable("OrdenesServicio", (string)null);
                 });
@@ -1075,15 +1077,9 @@ namespace Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("FechaExpiracionRefreshToken");
 
-                    b.Property<int>("WorkshopId")
-                        .HasColumnType("integer")
-                        .HasColumnName("IdTaller");
-
                     b.HasKey("Id");
 
-                    b.HasIndex("PersonId");
-
-                    b.HasIndex("WorkshopId", "PersonId")
+                    b.HasIndex("PersonId")
                         .IsUnique();
 
                     b.ToTable("Usuarios", (string)null);
@@ -1107,6 +1103,21 @@ namespace Infrastructure.Migrations
                     b.HasIndex("RoleId");
 
                     b.ToTable("UsuariosRoles", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Entities.UserSpecialty", b =>
+                {
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("MechanicSpecialtyId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("UserId", "MechanicSpecialtyId");
+
+                    b.HasIndex("MechanicSpecialtyId");
+
+                    b.ToTable("UsuarioCargos", (string)null);
                 });
 
             modelBuilder.Entity("Domain.Entities.Vehicle", b =>
@@ -1177,10 +1188,6 @@ namespace Infrastructure.Migrations
                         .HasColumnType("character varying(50)")
                         .HasColumnName("VIN");
 
-                    b.Property<int>("WorkshopId")
-                        .HasColumnType("integer")
-                        .HasColumnName("IdTaller");
-
                     b.Property<int>("Year")
                         .HasColumnType("integer")
                         .HasColumnName("Anio");
@@ -1189,13 +1196,13 @@ namespace Infrastructure.Migrations
 
                     b.HasIndex("ColorId");
 
-                    b.HasIndex("ModelId");
-
-                    b.HasIndex("WorkshopId", "LicensePlate")
+                    b.HasIndex("LicensePlate")
                         .IsUnique()
                         .HasFilter("\"Placa\" IS NOT NULL");
 
-                    b.HasIndex("WorkshopId", "VIN")
+                    b.HasIndex("ModelId");
+
+                    b.HasIndex("VIN")
                         .IsUnique();
 
                     b.ToTable("Vehiculos", (string)null);
@@ -1366,78 +1373,6 @@ namespace Infrastructure.Migrations
                     b.ToTable("FotosVehiculo", (string)null);
                 });
 
-            modelBuilder.Entity("Domain.Entities.Workshop", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasColumnName("IdTaller");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("Address")
-                        .HasMaxLength(255)
-                        .HasColumnType("character varying(255)")
-                        .HasColumnName("Direccion");
-
-                    b.Property<string>("BusinessName")
-                        .HasMaxLength(150)
-                        .HasColumnType("character varying(150)")
-                        .HasColumnName("RazonSocial");
-
-                    b.Property<string>("City")
-                        .HasMaxLength(80)
-                        .HasColumnType("character varying(80)")
-                        .HasColumnName("Ciudad");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("FechaCreacion");
-
-                    b.Property<string>("Email")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)")
-                        .HasColumnName("Email");
-
-                    b.Property<bool>("IsActive")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("boolean")
-                        .HasDefaultValue(true)
-                        .HasColumnName("Activo");
-
-                    b.Property<DateTime?>("LastModifiedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("FechaModificacion");
-
-                    b.Property<string>("LogoUrl")
-                        .HasMaxLength(255)
-                        .HasColumnType("character varying(255)")
-                        .HasColumnName("LogoUrl");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(120)
-                        .HasColumnType("character varying(120)")
-                        .HasColumnName("Nombre");
-
-                    b.Property<string>("Nit")
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
-                        .HasColumnName("Nit");
-
-                    b.Property<string>("Phone")
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
-                        .HasColumnName("Telefono");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("Nit")
-                        .IsUnique();
-
-                    b.ToTable("Talleres", (string)null);
-                });
-
             modelBuilder.Entity("Domain.Entities.Audit", b =>
                 {
                     b.HasOne("Domain.Entities.AuditActionType", "AuditActionType")
@@ -1452,17 +1387,9 @@ namespace Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Domain.Entities.Workshop", "Workshop")
-                        .WithMany()
-                        .HasForeignKey("WorkshopId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
                     b.Navigation("AuditActionType");
 
                     b.Navigation("User");
-
-                    b.Navigation("Workshop");
                 });
 
             modelBuilder.Entity("Domain.Entities.Customer", b =>
@@ -1473,15 +1400,7 @@ namespace Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Domain.Entities.Workshop", "Workshop")
-                        .WithMany()
-                        .HasForeignKey("WorkshopId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
                     b.Navigation("Person");
-
-                    b.Navigation("Workshop");
                 });
 
             modelBuilder.Entity("Domain.Entities.Invoice", b =>
@@ -1498,17 +1417,9 @@ namespace Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Domain.Entities.Workshop", "Workshop")
-                        .WithMany()
-                        .HasForeignKey("WorkshopId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
                     b.Navigation("PaymentMethod");
 
                     b.Navigation("ServiceOrder");
-
-                    b.Navigation("Workshop");
                 });
 
             modelBuilder.Entity("Domain.Entities.InvoiceDetail", b =>
@@ -1541,15 +1452,7 @@ namespace Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Domain.Entities.Workshop", "Workshop")
-                        .WithMany()
-                        .HasForeignKey("WorkshopId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
                     b.Navigation("Category");
-
-                    b.Navigation("Workshop");
                 });
 
             modelBuilder.Entity("Domain.Entities.PersonDocument", b =>
@@ -1639,12 +1542,6 @@ namespace Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Domain.Entities.Workshop", "Workshop")
-                        .WithMany()
-                        .HasForeignKey("WorkshopId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
                     b.Navigation("Mechanic");
 
                     b.Navigation("OrderStatus");
@@ -1654,8 +1551,6 @@ namespace Infrastructure.Migrations
                     b.Navigation("ServiceType");
 
                     b.Navigation("Vehicle");
-
-                    b.Navigation("Workshop");
                 });
 
             modelBuilder.Entity("Domain.Entities.ServiceOrderPart", b =>
@@ -1723,15 +1618,7 @@ namespace Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Domain.Entities.Workshop", "Workshop")
-                        .WithMany()
-                        .HasForeignKey("WorkshopId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
                     b.Navigation("Person");
-
-                    b.Navigation("Workshop");
                 });
 
             modelBuilder.Entity("Domain.Entities.UserRole", b =>
@@ -1753,6 +1640,25 @@ namespace Infrastructure.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Domain.Entities.UserSpecialty", b =>
+                {
+                    b.HasOne("Domain.Entities.MechanicSpecialty", "MechanicSpecialty")
+                        .WithMany("UserSpecialties")
+                        .HasForeignKey("MechanicSpecialtyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entities.User", "User")
+                        .WithMany("UserSpecialties")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("MechanicSpecialty");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Domain.Entities.Vehicle", b =>
                 {
                     b.HasOne("Domain.Entities.VehicleColor", "Color")
@@ -1767,17 +1673,9 @@ namespace Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Domain.Entities.Workshop", "Workshop")
-                        .WithMany()
-                        .HasForeignKey("WorkshopId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
                     b.Navigation("Color");
 
                     b.Navigation("Model");
-
-                    b.Navigation("Workshop");
                 });
 
             modelBuilder.Entity("Domain.Entities.VehicleModel", b =>
@@ -1831,6 +1729,11 @@ namespace Infrastructure.Migrations
                     b.Navigation("Details");
                 });
 
+            modelBuilder.Entity("Domain.Entities.MechanicSpecialty", b =>
+                {
+                    b.Navigation("UserSpecialties");
+                });
+
             modelBuilder.Entity("Domain.Entities.Person", b =>
                 {
                     b.Navigation("Documents");
@@ -1860,6 +1763,8 @@ namespace Infrastructure.Migrations
             modelBuilder.Entity("Domain.Entities.User", b =>
                 {
                     b.Navigation("UserRoles");
+
+                    b.Navigation("UserSpecialties");
                 });
 
             modelBuilder.Entity("Domain.Entities.Vehicle", b =>

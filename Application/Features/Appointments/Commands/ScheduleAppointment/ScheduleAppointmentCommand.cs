@@ -81,12 +81,8 @@ public class ScheduleAppointmentCommandHandler : IRequestHandler<ScheduleAppoint
 
         var orderStatus = await _context.OrderStatuses
             .FirstOrDefaultAsync(os => os.Name == "Pendiente", cancellationToken);
-
-        var workshopId = vehicle.WorkshopId;
-
         var newOrder = new ServiceOrder
         {
-            WorkshopId = workshopId,
             VehicleId = request.VehicleId,
             ServiceTypeId = request.ServiceTypeId,
             MechanicId = null,
@@ -103,3 +99,4 @@ public class ScheduleAppointmentCommandHandler : IRequestHandler<ScheduleAppoint
         return Result<int>.Success(newOrder.Id);
     }
 }
+

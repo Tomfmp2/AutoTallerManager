@@ -4,7 +4,6 @@ namespace Domain.Entities;
 
 public class Customer : BaseEntity
 {
-    public int WorkshopId { get; set; }
     public int PersonId { get; set; }
     public string? AddressStreet { get; set; }
     public string? AddressCity { get; set; }
@@ -16,7 +15,6 @@ public class Customer : BaseEntity
     public DateTime? LastModifiedAt { get; set; }
 
     // Navegacion
-    public Workshop? Workshop { get; set; }
     public Person? Person { get; set; }
     public ICollection<VehicleOwnerHistory> VehicleOwnerHistories { get; set; } = new List<VehicleOwnerHistory>();
 }

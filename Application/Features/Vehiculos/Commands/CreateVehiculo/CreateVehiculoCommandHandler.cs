@@ -20,7 +20,6 @@ public class CreateVehiculoCommandHandler : IRequestHandler<CreateVehiculoComman
     {
         var vehicle = new Vehicle
         {
-            WorkshopId  = request.WorkshopId,
             ModelId     = request.ModelId,
             ColorId     = request.ColorId,
             LicensePlate = request.Placa,
@@ -46,3 +45,4 @@ public class CreateVehiculoCommandHandler : IRequestHandler<CreateVehiculoComman
         return Result<int>.Success(vehicle.Id);
     }
 }
+

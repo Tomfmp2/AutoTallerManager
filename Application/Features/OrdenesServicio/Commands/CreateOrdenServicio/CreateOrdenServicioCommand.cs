@@ -7,7 +7,6 @@ namespace Application.Features.OrdenesServicio.Commands.CreateOrdenServicio;
 
 public class CreateOrdenServicioCommand : IRequest<Result<int>>
 {
-    public int WorkshopId             { get; set; }
     public int VehicleId              { get; set; }
     public int ServiceTypeId          { get; set; }
     public int? MechanicId            { get; set; }
@@ -31,7 +30,6 @@ public class CreateOrdenServicioCommandHandler : IRequestHandler<CreateOrdenServ
     {
         var order = new ServiceOrder
         {
-            WorkshopId             = request.WorkshopId,
             VehicleId              = request.VehicleId,
             ServiceTypeId          = request.ServiceTypeId,
             MechanicId             = request.MechanicId,
@@ -48,3 +46,4 @@ public class CreateOrdenServicioCommandHandler : IRequestHandler<CreateOrdenServ
         return Result<int>.Success(order.Id);
     }
 }
+

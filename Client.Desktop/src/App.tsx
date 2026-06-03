@@ -1,4 +1,4 @@
-﻿import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import RegisterGoogle from './pages/RegisterGoogle';
@@ -22,6 +22,7 @@ import MechanicDashboard from './pages/mechanic/MechanicDashboard';
 import RecepClientes from './pages/recepcion/RecepClientes';
 import RecepVehiculos from './pages/recepcion/RecepVehiculos';
 import RecepCitas from './pages/recepcion/RecepCitas';
+import RecepMechanics from './pages/recepcion/RecepMechanics';
 import "./App.css";
 
 function App() {
@@ -75,6 +76,7 @@ function App() {
             <Route path="clientes"      element={<RecepClientes />} />
             <Route path="vehiculos"     element={<RecepVehiculos />} />
             <Route path="Revisiones"         element={<RecepCitas />} />
+            <Route path="mecanicos"     element={<RecepMechanics />} />
           </Route>
         </Route>
 

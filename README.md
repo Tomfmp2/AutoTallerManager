@@ -1,4 +1,5 @@
-# AutoTallerManager
+# 
+    AutoTallerManager
 
 <div align="center">
   <img src="https://img.shields.io/badge/.NET-10.0-blue.svg" alt=".NET 10" />
@@ -36,31 +37,38 @@ El sistema cuenta con una logica automatizada de migraciones y siembra de datos 
 Siga estos pasos desde la raiz del proyecto para iniciar la API.
 
 ### 1. Clonar el repositorio
+
 Si no lo ha hecho aun, clone el proyecto en su computadora:
+
 ```bash
 git clone https://github.com/Tomfmp2/AutoTallerManager-.git
 cd AutoTallerManager
 ```
 
 ### 2. Configurar Cadena de Conexion
+
 Navegue al archivo de configuracion principal ubicado en la carpeta `Api`:
 `Api/appsettings.json`
 
 Verifique que el valor de `DefaultConnection` apunte correctamente a su servidor local de PostgreSQL. Un ejemplo de cadena de conexion valida es:
+
 ```json
 "ConnectionStrings": {
   "DefaultConnection": "Host=localhost;Port=5432;Database=AutoTallerDB;Username=postgres;Password=tu_contraseña"
 }
 ```
+
 *Asegurese de cambiar "tu_contraseña" por la clave real de su servidor PostgreSQL local.*
 
 ### 3. Ejecutar el Servidor
+
 En una terminal ubicada en la raiz del proyecto, ejecute el siguiente comando:
+
 ```bash
 dotnet run --project Api/Api.csproj
 ```
 
-**Resultado Esperado:** 
+**Resultado Esperado:**
 El sistema compilara el proyecto, creara la base de datos en PostgreSQL si esta no existe, aplicara las tablas y llenara los datos iniciales. El servidor quedara expuesto en los puertos HTTP/HTTPS locales (por defecto `http://localhost:5219` o similar). La terminal debe indicar `Application started`.
 
 ---
@@ -70,24 +78,30 @@ El sistema compilara el proyecto, creara la base de datos en PostgreSQL si esta 
 Siga estos pasos para iniciar la interfaz de usuario grafica. Necesitara abrir una nueva ventana de la terminal.
 
 ### 1. Navegar al directorio del Cliente
+
 Abra una segunda terminal en la raiz del proyecto y navegue hacia el directorio del frontend:
+
 ```bash
 cd Client.Desktop
 ```
 
 ### 2. Instalar Dependencias
+
 Ejecute el comando de instalacion usando NPM para descargar los paquetes necesarios:
+
 ```bash
 npm install
 ```
 
 ### 3. Iniciar el Servidor de Desarrollo
+
 Una vez instaladas las dependencias, inicie la aplicacion de React usando Vite:
+
 ```bash
 npm run dev
 ```
 
-**Resultado Esperado:** 
+**Resultado Esperado:**
 La terminal mostrara un enlace local (usualmente `http://localhost:5173`). Abra este enlace en su navegador web preferido para visualizar el panel de inicio de sesion de AutoTallerManager.
 
 ---
@@ -118,7 +132,9 @@ El proyecto backend se divide logicamente en capas independientes para facilitar
 ## Soporte y Comandos Adicionales
 
 ### Limpieza Completa (Reinicio de BD)
+
 Si en algun momento desea limpiar completamente el sistema e iniciar de cero:
+
 1. Detenga la ejecucion del comando `dotnet run`.
 2. Conectese a PostgreSQL y elimine la base de datos `AutoTallerDB` usando `DROP DATABASE "AutoTallerDB";`.
 3. Vuelva a ejecutar `dotnet run --project Api/Api.csproj`. El sistema la creara y volvera a insertar los datos sembrados originales.

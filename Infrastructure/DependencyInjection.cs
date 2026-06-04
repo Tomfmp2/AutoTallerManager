@@ -15,11 +15,16 @@ public static class DependencyInjection
        this IServiceCollection services,
        IConfiguration configuration)
     {
-        services.AddDbContext<AutoTallerDbContext>(options =>
+        services.AddScoped<Infrastructure.Data.Interceptors.AuditableEntitySaveChangesInterceptor>();
+        
+        services.AddDbContext<AutoTallerDbContext>((sp, options) =>
+        {
+            var interceptor = sp.GetRequiredService<Infrastructure.Data.Interceptors.AuditableEntitySaveChangesInterceptor>();
             options.UseNpgsql(
                 configuration.GetConnectionString("DefaultConnection"),
                 npgsqlOptions => npgsqlOptions.MigrationsAssembly(typeof(AutoTallerDbContext).Assembly.FullName)
-            ));
+            ).AddInterceptors(interceptor);
+        });
             
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IApplicationDbContext>(provider =>

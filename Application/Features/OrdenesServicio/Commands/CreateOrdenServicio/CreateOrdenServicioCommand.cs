@@ -28,6 +28,15 @@ public class CreateOrdenServicioCommandHandler : IRequestHandler<CreateOrdenServ
 
     public async Task<Result<int>> Handle(CreateOrdenServicioCommand request, CancellationToken cancellationToken)
     {
+        var activeOrders = await _unitOfWork.Repository<ServiceOrder>().GetAsync(
+            predicate: o => o.VehicleId == request.VehicleId && o.OrderStatus != null && !o.OrderStatus.IsFinal,
+            includes: new[] { "OrderStatus" },
+            cancellationToken: cancellationToken);
+
+        if (activeOrders.Any())
+        {
+            return Result<int>.Failure("El vehículo ya posee una orden de servicio activa que no ha finalizado.");
+        }
         var order = new ServiceOrder
         {
             VehicleId              = request.VehicleId,

@@ -1,0 +1,55 @@
+# Todo el programa con datos de ejemplo: docker compose up --build
+# Solo la base, para desarrollar:        docker compose up db
+name: autotaller
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: autotaller
+      POSTGRES_PASSWORD: autotaller
+      POSTGRES_DB: autotaller
+    ports:
+      - "127.0.0.1:5440:5432"
+    volumes:
+      - datos:/var/lib/postgresql/data
+    healthcheck:
+      test: pg_isready -h 127.0.0.1 -U autotaller
+      interval: 3s
+      retries: 20
+
+  api:
+    build:
+      context: .
+      dockerfile: Api/Dockerfile
+    environment:
+      ConnectionStrings__DefaultConnection: Host=db;Database=autotaller;Username=autotaller;Password=autotaller
+      Seed__Demo: "true"
+      # Sin JWT_KEY se crea una al arrancar: las sesiones terminan cuando se reinicia la API.
+      Jwt__Key: ${JWT_KEY:-}
+      Google__ClientId: ${GOOGLE_CLIENT_ID:-}
+      Session__AllowHttp: "true"
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q ' 200 ' <&3"]
+      interval: 3s
+      start_period: 30s
+      retries: 20
+
+  web:
+    build: Web
+    ports:
+      - "127.0.0.1:8085:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: wget -q --spider http://127.0.0.1/
+      interval: 3s
+      retries: 20
+
+volumes:
+  datos:

@@ -14,7 +14,6 @@
 # Secretos y configuración local
 # (MUY IMPORTANTE - nunca subir al repo)
 # ================================
-appsettings.Development.json
 appsettings.Local.json
 appsettings.Production.json
 secrets.json

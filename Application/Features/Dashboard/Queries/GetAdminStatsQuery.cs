@@ -1,12 +1,9 @@
 using Application.Abstractions;
 using Application.Common;
+using Domain.Constants;
+using Domain.Rules;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
-using System.Collections.Generic;
 
 namespace Application.Features.Dashboard.Queries;
 
@@ -15,26 +12,25 @@ public class AdminStatsDto
     public int TotalUsers { get; set; }
     public int TotalVehicles { get; set; }
     public int TotalAppointments { get; set; }
+    /// <summary>Solo facturas pagadas.</summary>
     public decimal TotalRevenue { get; set; }
-    
-    public List<ChartData> AppointmentsByDay { get; set; } = new();
-    public List<ChartData> AppointmentsByWeek { get; set; } = new();
-    public List<ChartData> AppointmentsByMonth { get; set; } = new();
-    public List<ChartData> AppointmentsByYear { get; set; } = new();
+    public int PartsBelowMinimum { get; set; }
+    public List<ChartPoint> AppointmentsByDay { get; set; } = new();
+    public List<ChartPoint> AppointmentsByWeek { get; set; } = new();
+    public List<ChartPoint> AppointmentsByMonth { get; set; } = new();
+    public List<ChartPoint> AppointmentsByYear { get; set; } = new();
 }
 
-public class ChartData
-{
-    public string Name { get; set; } = string.Empty;
-    public int Value { get; set; }
-}
+public record ChartPoint(string Name, int Value);
 
-public class GetAdminStatsQuery : IRequest<Result<AdminStatsDto>>
-{
-}
+public record GetAdminStatsQuery : IRequest<Result<AdminStatsDto>>;
 
 public class GetAdminStatsQueryHandler : IRequestHandler<GetAdminStatsQuery, Result<AdminStatsDto>>
 {
+    private const int YearsShown = 5;
+    private static readonly string[] Days = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+    private static readonly string[] Months = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+
     private readonly IApplicationDbContext _context;
 
     public GetAdminStatsQueryHandler(IApplicationDbContext context)
@@ -44,72 +40,34 @@ public class GetAdminStatsQueryHandler : IRequestHandler<GetAdminStatsQuery, Res
 
     public async Task<Result<AdminStatsDto>> Handle(GetAdminStatsQuery request, CancellationToken cancellationToken)
     {
-        var stats = new AdminStatsDto();
-        
-        stats.TotalUsers = await _context.Users.CountAsync(cancellationToken);
-        stats.TotalVehicles = await _context.Vehicles.CountAsync(cancellationToken);
-        stats.TotalAppointments = await _context.ServiceOrders.CountAsync(cancellationToken);
-        stats.TotalRevenue = await _context.Invoices.SumAsync(f => f.Total, cancellationToken);
-        
-        // Citas (basado en ScheduledDate)
-        var orders = await _context.ServiceOrders
-            .Where(o => o.ScheduledDate.HasValue)
+        var today = WorkshopSchedule.ToLocal(DateTime.UtcNow).Date;
+        var monday = today.AddDays(-(((int)today.DayOfWeek + 6) % 7));
+        var firstYear = today.Year - YearsShown + 1;
+
+        var since = WorkshopSchedule.ToUtc(new DateTime(firstYear, 1, 1));
+        var scheduled = await _context.ServiceOrders
+            .Where(o => o.ScheduledDate >= since)
             .Select(o => o.ScheduledDate!.Value)
             .ToListAsync(cancellationToken);
+        var dates = scheduled.Select(d => WorkshopSchedule.ToLocal(d).Date).ToList();
+        var thisMonth = dates.Where(d => d.Year == today.Year && d.Month == today.Month).ToList();
 
-        // Agrupar por mes del año actual
-        var currentYear = DateTime.UtcNow.Year;
-        var ordersThisYear = orders.Where(d => d.Year == currentYear).ToList();
-        
-        for (int i = 1; i <= 12; i++)
+        return new AdminStatsDto
         {
-            stats.AppointmentsByMonth.Add(new ChartData
-            {
-                Name = new DateTime(currentYear, i, 1).ToString("MMM"),
-                Value = ordersThisYear.Count(d => d.Month == i)
-            });
-        }
-
-        // Agrupar por día de la semana actual
-        var today = DateTime.UtcNow.Date;
-        var diff = (7 + (today.DayOfWeek - DayOfWeek.Monday)) % 7;
-        var startOfWeek = today.AddDays(-1 * diff);
-        var ordersThisWeek = orders.Where(d => d.Date >= startOfWeek && d.Date < startOfWeek.AddDays(7)).ToList();
-
-        var days = new[] { "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom" };
-        for (int i = 0; i < 7; i++)
-        {
-            var dayDate = startOfWeek.AddDays(i);
-            stats.AppointmentsByDay.Add(new ChartData
-            {
-                Name = days[i],
-                Value = ordersThisWeek.Count(d => d.Date == dayDate)
-            });
-        }
-
-        // Agrupar por semanas del mes actual (simplificado 4-5 semanas)
-        var currentMonth = DateTime.UtcNow.Month;
-        var ordersThisMonth = orders.Where(d => d.Year == currentYear && d.Month == currentMonth).ToList();
-        
-        stats.AppointmentsByWeek = new List<ChartData>
-        {
-            new ChartData { Name = "Sem 1", Value = ordersThisMonth.Count(d => d.Day <= 7) },
-            new ChartData { Name = "Sem 2", Value = ordersThisMonth.Count(d => d.Day > 7 && d.Day <= 14) },
-            new ChartData { Name = "Sem 3", Value = ordersThisMonth.Count(d => d.Day > 14 && d.Day <= 21) },
-            new ChartData { Name = "Sem 4", Value = ordersThisMonth.Count(d => d.Day > 21) }
+            TotalUsers = await _context.Users.CountAsync(cancellationToken),
+            TotalVehicles = await _context.Vehicles.CountAsync(cancellationToken),
+            TotalAppointments = await _context.ServiceOrders.CountAsync(cancellationToken),
+            TotalRevenue = await _context.Invoices
+                .Where(i => i.PaymentStatus == InvoiceStatusNames.Paid)
+                .SumAsync(i => i.Total, cancellationToken),
+            PartsBelowMinimum = await _context.Parts.CountAsync(p => p.Stock <= p.MinimumStock, cancellationToken),
+            AppointmentsByDay = Days.Select((name, i) => new ChartPoint(name, dates.Count(d => d == monday.AddDays(i)))).ToList(),
+            AppointmentsByWeek = Enumerable.Range(0, 5)
+                .Select(i => new ChartPoint($"Sem {i + 1}", thisMonth.Count(d => (d.Day - 1) / 7 == i))).ToList(),
+            AppointmentsByMonth = Months
+                .Select((name, i) => new ChartPoint(name, dates.Count(d => d.Year == today.Year && d.Month == i + 1))).ToList(),
+            AppointmentsByYear = Enumerable.Range(firstYear, YearsShown)
+                .Select(year => new ChartPoint(year.ToString(), dates.Count(d => d.Year == year))).ToList()
         };
-
-        // Agrupar por año (últimos 5 años)
-        for (int i = 4; i >= 0; i--)
-        {
-            var year = currentYear - i;
-            stats.AppointmentsByYear.Add(new ChartData
-            {
-                Name = year.ToString(),
-                Value = orders.Count(d => d.Year == year)
-            });
-        }
-
-        return Result<AdminStatsDto>.Success(stats);
     }
 }

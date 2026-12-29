@@ -1,54 +1,41 @@
-using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Security.Cryptography;
-using System.Text;
 using Application.Abstractions;
 using Domain.Entities;
-using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 
 namespace Infrastructure.Identity;
 
 public class JwtService : IJwtService
 {
-    private readonly IConfiguration _configuration;
+    private const int RefreshTokenBytes = 32;
 
-    public JwtService(IConfiguration configuration)
+    private readonly JwtOptions _options;
+
+    public JwtService(IOptions<JwtOptions> options)
     {
-        _configuration = configuration;
+        _options = options.Value;
     }
 
-    public string GenerateToken(User user, string roleName)
+    public AccessToken GenerateToken(User user, string roleName)
     {
-        // Estos son los "Claims" (Datos dentro del token)
-        var claims = new List<Claim>
+        var expiresAt = DateTime.UtcNow.AddMinutes(_options.AccessTokenMinutes);
+        var token = new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
         {
-            new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
-            new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
-            new Claim(ClaimTypes.Role, roleName)
-        };
-
-        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["JwtSettings:Key"]!));
-        var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
-
-        var expirationMinutes = double.Parse(_configuration["JwtSettings:DurationInMinutes"] ?? "60");
-
-        var token = new JwtSecurityToken(
-            issuer: _configuration["JwtSettings:Issuer"],
-            audience: _configuration["JwtSettings:Audience"],
-            claims: claims,
-            expires: DateTime.UtcNow.AddMinutes(expirationMinutes),
-            signingCredentials: creds
-        );
-
-        return new JwtSecurityTokenHandler().WriteToken(token);
+            Issuer = _options.Issuer,
+            Audience = _options.Audience,
+            Expires = expiresAt,
+            Subject = new ClaimsIdentity(
+            [
+                new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
+                new Claim(ClaimTypes.Role, roleName)
+            ]),
+            SigningCredentials = new SigningCredentials(_options.SigningKey, SecurityAlgorithms.HmacSha256)
+        });
+        return new AccessToken(token, expiresAt);
     }
 
-    public string GenerateRefreshToken()
-    {
-        var randomNumber = new byte[32];
-        using var rng = RandomNumberGenerator.Create();
-        rng.GetBytes(randomNumber);
-        return Convert.ToBase64String(randomNumber);
-    }
+    public string GenerateRefreshToken() => Convert.ToBase64String(RandomNumberGenerator.GetBytes(RefreshTokenBytes));
 }

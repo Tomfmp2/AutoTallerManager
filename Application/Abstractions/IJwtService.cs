@@ -1,9 +1,11 @@
-﻿using Domain.Entities;
+using Domain.Entities;
 
 namespace Application.Abstractions;
 
+public record AccessToken(string Value, DateTime ExpiresAt);
+
 public interface IJwtService
 {
-    string GenerateToken(User user, string roleName);
+    AccessToken GenerateToken(User user, string roleName);
     string GenerateRefreshToken();
 }

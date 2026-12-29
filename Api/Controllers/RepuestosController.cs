@@ -1,60 +1,40 @@
+using Application.Common;
 using Application.Features.Repuestos.Commands.CreateRepuesto;
 using Application.Features.Repuestos.Commands.DeleteRepuesto;
 using Application.Features.Repuestos.Commands.UpdateRepuesto;
+using Application.Features.Repuestos.DTOs;
 using Application.Features.Repuestos.Queries.GetAllRepuestos;
 using Application.Features.Repuestos.Queries.GetRepuestoById;
+using Domain.Constants;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Api.Controllers;
 
-[ApiController]
-[Route("api/[controller]")]
-[Authorize]
-public class RepuestosController : ControllerBase
+[Route("api/repuestos")]
+[Authorize(Roles = RoleNames.Staff)]
+public class RepuestosController(ISender sender) : ApiController(sender)
 {
-    private readonly IMediator _mediator;
-    public RepuestosController(IMediator mediator) => _mediator = mediator;
-
     [HttpGet]
-    public async Task<IActionResult> GetAll([FromQuery] GetAllRepuestosQuery query)
-    {
-        var result = await _mediator.Send(query);
-        return result.IsSuccess ? Ok(result.Value) : BadRequest(result.Error);
-    }
+    public Task<ActionResult<PagedResult<RepuestoDto>>> GetAll([FromQuery] GetAllRepuestosQuery query) => Send(query);
 
     [HttpGet("{id:int}")]
-    public async Task<IActionResult> GetById(int id)
-    {
-        var result = await _mediator.Send(new GetRepuestoByIdQuery { Id = id });
-        return result.IsSuccess ? Ok(result.Value) : NotFound(result.Error);
-    }
+    public Task<ActionResult<RepuestoDto>> GetById(int id) => Send(new GetRepuestoByIdQuery { Id = id });
 
     [HttpPost]
-    [Authorize(Roles = "Admin,Administrador,Recepcionista")]
-    public async Task<IActionResult> Create([FromBody] CreateRepuestoCommand command)
-    {
-        var result = await _mediator.Send(command);
-        return result.IsSuccess
-            ? CreatedAtAction(nameof(GetById), new { id = result.Value }, result.Value)
-            : BadRequest(result.Error);
-    }
+    [Authorize(Roles = RoleNames.FrontDesk)]
+    public Task<IActionResult> Create(CreateRepuestoCommand command) => base.Create(command);
 
     [HttpPut("{id:int}")]
-    [Authorize(Roles = "Admin,Administrador,Recepcionista")]
-    public async Task<IActionResult> Update(int id, [FromBody] UpdateRepuestoCommand command)
+    [Authorize(Roles = RoleNames.FrontDesk)]
+    public Task<IActionResult> Update(int id, UpdateRepuestoCommand command)
     {
         command.Id = id;
-        var result = await _mediator.Send(command);
-        return result.IsSuccess ? NoContent() : BadRequest(result.Error);
+        return Send(command);
     }
 
     [HttpDelete("{id:int}")]
-    [Authorize(Roles = "Admin,Administrador")]
-    public async Task<IActionResult> Delete(int id)
-    {
-        var result = await _mediator.Send(new DeleteRepuestoCommand { Id = id });
-        return result.IsSuccess ? NoContent() : NotFound(result.Error);
-    }
+    [Authorize(Roles = RoleNames.Admin)]
+    public Task<IActionResult> Delete(int id) => Send(new DeleteRepuestoCommand { Id = id });
 }

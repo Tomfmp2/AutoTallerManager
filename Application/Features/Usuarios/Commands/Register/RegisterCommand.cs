@@ -1,124 +1,55 @@
 using Application.Abstractions;
 using Application.Common;
-using Domain.Entities;
+using Domain.Constants;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using System.Text.Json.Serialization;
 
 namespace Application.Features.Usuarios.Commands.Register;
 
+/// <summary>El personal crea la cuenta de otra persona.</summary>
 public class RegisterCommand : IRequest<Result<int>>
 {
+    [JsonIgnore]
+    public bool RequestedByAdmin { get; set; }
     public string RoleName { get; set; } = null!;
     public string FirstName { get; set; } = null!;
-    public string LastName  { get; set; } = null!;
-    public string Email    { get; set; } = null!;
+    public string LastName { get; set; } = null!;
+    public string Email { get; set; } = null!;
     public string Password { get; set; } = null!;
-    public string? Phone   { get; set; }
+    public string? Phone { get; set; }
     public List<int>? SpecialtyIds { get; set; }
 }
 
 public class RegisterCommandHandler : IRequestHandler<RegisterCommand, Result<int>>
 {
-    private readonly IApplicationDbContext _db;
+    // Recepción no puede crear administradores ni otras cuentas con más permisos que la suya.
+    private static readonly string[] RolesForReception = [RoleNames.Mechanic, RoleNames.Customer];
 
-    public RegisterCommandHandler(IApplicationDbContext db)
+    private readonly IApplicationDbContext _db;
+    private readonly IPasswordHasher _passwordHasher;
+
+    public RegisterCommandHandler(IApplicationDbContext db, IPasswordHasher passwordHasher)
     {
         _db = db;
+        _passwordHasher = passwordHasher;
     }
 
     public async Task<Result<int>> Handle(RegisterCommand request, CancellationToken cancellationToken)
     {
-        var emailParts = request.Email.Split('@');
-        if (emailParts.Length != 2)
-            return Result<int>.Failure("Formato de correo inválido.");
+        if (!request.RequestedByAdmin && !RolesForReception.Contains(request.RoleName))
+            return Result<int>.Failure("Solo un administrador puede crear cuentas con ese rol.");
+        if (!request.RequestedByAdmin && await GrantsWorkshopChiefAsync(request.SpecialtyIds, cancellationToken))
+            return Result<int>.Failure("Solo un administrador puede nombrar al jefe de taller.");
 
-        var emailUser   = emailParts[0];
-        var domainName  = emailParts[1];
-
-        // Check Email Uniqueness (case-insensitive and ignoring global query filters)
-        var domain = await _db.EmailDomains.IgnoreQueryFilters()
-            .FirstOrDefaultAsync(d => d.Domain.ToLower() == domainName.ToLower(), cancellationToken);
-        if (domain != null)
-        {
-            var emailExists = await _db.PersonEmails.IgnoreQueryFilters()
-                .AnyAsync(e => e.EmailUser.ToLower() == emailUser.ToLower() && e.EmailDomainId == domain.Id, cancellationToken);
-            if (emailExists)
-                return Result<int>.Failure("ese correo ya pertenece a un usuario");
-        }
-
-        // Check Phone Uniqueness (if phone is provided, ignoring query filters)
-        if (!string.IsNullOrWhiteSpace(request.Phone))
-        {
-            var phoneExists = await _db.Persons.IgnoreQueryFilters()
-                .AnyAsync(p => p.Phone == request.Phone, cancellationToken);
-            if (phoneExists)
-                return Result<int>.Failure("ese numero de telefono ya pertenece a un usuario");
-        }
-
-        var role = await _db.Roles.FirstOrDefaultAsync(r => r.Name == request.RoleName, cancellationToken);
-        if (role == null)
-            return Result<int>.Failure("El rol especificado no existe.");
-
-        // Cargar emailDomain con seguimiento (tracked) directamente de _db
-        var emailDomain = await _db.EmailDomains.FirstOrDefaultAsync(d => d.Domain == domainName, cancellationToken);
-        if (emailDomain == null)
-        {
-            emailDomain = new EmailDomain { Domain = domainName };
-            _db.EmailDomains.Add(emailDomain);
-        }
-
-        // Cargar phoneCode con seguimiento (tracked) directamente de _db
-        var phoneCode = await _db.PhoneCodes.FirstOrDefaultAsync(p => p.Code == "+57", cancellationToken);
-        if (phoneCode == null)
-        {
-            phoneCode = new PhoneCode { Code = "+57", Country = "Colombia" };
-            _db.PhoneCodes.Add(phoneCode);
-        }
-
-        var person = new Person
-        {
-            FirstName = request.FirstName,
-            LastName  = request.LastName,
-            Phone     = request.Phone,
-            Emails    = new List<PersonEmail>
-            {
-                new PersonEmail { EmailUser = emailUser, EmailDomain = emailDomain, IsPrimary = true }
-            }
-        };
-        _db.Persons.Add(person);
-
-        // Si el rol es Cliente, crear automáticamente el registro de Customer
-        if (role.Name == "Cliente")
-        {
-            var customer = new Customer
-            {
-                Person = person,
-                IsActive = true
-            };
-            _db.Customers.Add(customer);
-        }
-
-        var user = new User
-        {
-            Person       = person,
-            PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password),
-            IsActive     = true,
-            UserRoles    = new List<UserRole>
-            {
-                new UserRole { Role = role }
-            }
-        };
-
-        if (role.Name == "Mecanico" && request.SpecialtyIds != null && request.SpecialtyIds.Any())
-        {
-            user.UserSpecialties = request.SpecialtyIds.Select(id => new UserSpecialty { MechanicSpecialtyId = id }).ToList();
-        }
-
-        _db.Users.Add(user);
-        
-        await _db.SaveChangesAsync(cancellationToken);
-
-        return Result<int>.Success(user.Id);
+        return await _db.RegisterAccountAsync(new NewAccount(
+            request.FirstName, request.LastName, request.Email, request.Phone,
+            _passwordHasher.Hash(request.Password), request.RoleName,
+            SpecialtyIds: request.SpecialtyIds, EmailVerified: request.RequestedByAdmin), cancellationToken);
     }
-}
 
+    // La especialidad de jefe da permisos: aprueba diagnósticos y rechaza órdenes.
+    private Task<bool> GrantsWorkshopChiefAsync(List<int>? specialtyIds, CancellationToken cancellationToken) =>
+        _db.MechanicSpecialties.AnyAsync(
+            s => (specialtyIds ?? new List<int>()).Contains(s.Id) && s.Name == SpecialtyNames.WorkshopChief, cancellationToken);
+}

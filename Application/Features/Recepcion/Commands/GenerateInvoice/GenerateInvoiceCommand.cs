@@ -1,15 +1,15 @@
 using Application.Abstractions;
 using Application.Common;
+using Domain.Constants;
 using Domain.Entities;
+using Domain.Rules;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
 namespace Application.Features.Recepcion.Commands.GenerateInvoice;
 
-public class GenerateInvoiceCommand : IRequest<Result<int>>
-{
-    public int ServiceOrderId { get; set; }
-}
+/// <summary>Arma la factura con el diagnóstico: mano de obra, repuestos e IVA. El cliente decide después.</summary>
+public record GenerateInvoiceCommand(int ServiceOrderId) : IRequest<Result<int>>;
 
 public class GenerateInvoiceCommandHandler : IRequestHandler<GenerateInvoiceCommand, Result<int>>
 {
@@ -25,85 +25,30 @@ public class GenerateInvoiceCommandHandler : IRequestHandler<GenerateInvoiceComm
         var order = await _context.ServiceOrders
             .Include(o => o.OrderStatus)
             .Include(o => o.ServiceType)
+            .Include(o => o.Vehicle)
+            .Include(o => o.ServiceOrderParts).ThenInclude(p => p.Part)
+            .Include(o => o.Invoice).ThenInclude(i => i!.Details)
             .FirstOrDefaultAsync(o => o.Id == request.ServiceOrderId, cancellationToken);
+        if (order is null)
+            return Result<int>.NotFound("Orden no encontrada.");
 
-        if (order == null)
-            return Result<int>.Failure("Orden de servicio no encontrada.");
+        var moved = await _context.MoveToAsync(order, OrderStatusNames.AwaitingApproval, cancellationToken);
+        if (moved.IsFailure)
+            return Result<int>.From(moved);
 
-        if (order.OrderStatus?.Name != "DiagnosticoCompletado")
-            return Result<int>.Failure("La orden no está en estado DiagnosticoCompletado.");
-
-        var diagnosticReport = await _context.ServiceOrderReports
-            .Include(r => r.ReportParts)
-            .Where(r => r.ServiceOrderId == request.ServiceOrderId && r.IsDiagnostic)
+        var hours = await _context.ServiceOrderReports
+            .Where(r => r.ServiceOrderId == order.Id && r.IsDiagnostic)
             .OrderByDescending(r => r.CreatedAt)
-            .FirstOrDefaultAsync(cancellationToken);
+            .Select(r => r.EstimatedHours)
+            .FirstOrDefaultAsync(cancellationToken) ?? 0;
 
-        if (diagnosticReport == null)
-            return Result<int>.Failure("No se encontró un reporte de diagnóstico para esta orden.");
+        // Cada orden tiene una sola factura: si el cliente rechazó la anterior, se recalcula sobre la misma.
+        order.Invoice ??= new Invoice { InvoiceNumber = $"FAC-{WorkshopSchedule.ToLocal(DateTime.UtcNow):yyyyMMdd}-{order.Id:D6}" };
+        order.Invoice.Quote(order, hours);
 
-        // Calcular costos
-        decimal laborCost = (diagnosticReport.EstimatedHours ?? 0) * (order.ServiceType?.PricePerHour ?? 0);
-        decimal partsCost = 0;
-
-        var invoice = new Invoice
-        {
-            ServiceOrderId = order.Id,
-            PaymentMethodId = 1, // Por defecto, luego el cliente o recepcionista lo actualizará
-            InvoiceNumber = $"INV-{DateTime.UtcNow:yyyyMMdd}-{order.Id}",
-            InvoiceDate = DateTime.UtcNow,
-            PaymentStatus = "PendienteAprobacion",
-            LaborCost = laborCost
-        };
-
-        // Agregar detalles de mano de obra
-        invoice.Details.Add(new InvoiceDetail
-        {
-            Concept = $"Mano de obra: {order.ServiceType?.Name} ({diagnosticReport.EstimatedHours} horas)",
-            Quantity = 1,
-            UnitPrice = laborCost,
-            Subtotal = laborCost
-        });
-
-        var orderParts = await _context.ServiceOrderParts
-            .Include(p => p.Part)
-            .Where(p => p.ServiceOrderId == request.ServiceOrderId)
-            .ToListAsync(cancellationToken);
-
-        // Agregar detalles de repuestos
-        foreach (var op in orderParts)
-        {
-            if (op.Part != null)
-            {
-                decimal rpTotal = op.AppliedUnitPrice * op.Quantity;
-                partsCost += rpTotal;
-                
-                invoice.Details.Add(new InvoiceDetail
-                {
-                    Concept = $"Repuesto: {op.Part.Description}",
-                    Quantity = op.Quantity,
-                    UnitPrice = op.AppliedUnitPrice,
-                    Subtotal = rpTotal
-                });
-            }
-        }
-
-        invoice.Subtotal = laborCost + partsCost;
-        invoice.Taxes = invoice.Subtotal * 0.19m; // Ejemplo 19% IVA
-        invoice.Total = invoice.Subtotal + invoice.Taxes;
-
-        _context.Invoices.Add(invoice);
-
-        // Cambiar estado
-        var newStatus = await _context.OrderStatuses.FirstOrDefaultAsync(s => s.Name == "EsperandoAprobacionCliente", cancellationToken);
-        if (newStatus != null)
-        {
-            order.OrderStatusId = newStatus.Id;
-        }
-
+        await _context.NotifyOwnerAsync(order, "Factura lista",
+            $"La factura de tu vehículo {order.Vehicle!.DisplayName()} espera tu aprobación.", cancellationToken);
         await _context.SaveChangesAsync(cancellationToken);
-
-        return Result<int>.Success(invoice.Id);
+        return Result<int>.Success(order.Invoice.Id);
     }
 }
-

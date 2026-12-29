@@ -17,7 +17,7 @@ namespace Infrastructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "9.0.0")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -62,7 +62,7 @@ namespace Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("FechaHora");
 
-                    b.Property<int>("UserId")
+                    b.Property<int?>("UserId")
                         .HasColumnType("integer")
                         .HasColumnName("IdUsuario");
 
@@ -71,6 +71,8 @@ namespace Infrastructure.Migrations
                     b.HasIndex("AuditActionTypeId");
 
                     b.HasIndex("UserId");
+
+                    b.HasIndex("AffectedEntity", "AffectedRecordId");
 
                     b.ToTable("Auditorias", (string)null);
                 });
@@ -256,16 +258,14 @@ namespace Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("FechaModificacion");
 
-                    b.Property<int>("PaymentMethodId")
+                    b.Property<int?>("PaymentMethodId")
                         .HasColumnType("integer")
                         .HasColumnName("IdMetodoPago");
 
                     b.Property<string>("PaymentStatus")
                         .IsRequired()
-                        .ValueGeneratedOnAdd()
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)")
-                        .HasDefaultValue("Pendiente")
                         .HasColumnName("EstadoPago");
 
                     b.Property<int>("ServiceOrderId")
@@ -508,6 +508,12 @@ namespace Infrastructure.Migrations
                         .HasColumnType("numeric(12,2)")
                         .HasColumnName("PrecioUnitario");
 
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Code")
@@ -528,15 +534,16 @@ namespace Infrastructure.Migrations
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
                     b.Property<bool>("IsActive")
-                        .HasColumnType("boolean");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("Activo");
 
                     b.Property<string>("Name")
                         .IsRequired()
-                        .ValueGeneratedOnAdd()
                         .HasMaxLength(80)
                         .HasColumnType("character varying(80)")
-                        .HasDefaultValue("True")
-                        .HasColumnName("Activo");
+                        .HasColumnName("Nombre");
 
                     b.HasKey("Id");
 
@@ -690,6 +697,12 @@ namespace Infrastructure.Migrations
                         .HasColumnType("boolean")
                         .HasDefaultValue(false)
                         .HasColumnName("EsPrincipal");
+
+                    b.Property<bool>("IsVerified")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("Verificado");
 
                     b.Property<int>("PersonId")
                         .HasColumnType("integer")
@@ -872,6 +885,12 @@ namespace Infrastructure.Migrations
                     b.Property<int>("VehicleId")
                         .HasColumnType("integer")
                         .HasColumnName("IdVehiculo");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
 
                     b.Property<string>("WorkPerformed")
                         .HasColumnType("TEXT")
@@ -1072,6 +1091,7 @@ namespace Infrastructure.Migrations
                         .HasColumnName("IdPersona");
 
                     b.Property<string>("RefreshToken")
+                        .IsConcurrencyToken()
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)")
                         .HasColumnName("RefreshToken");
@@ -1186,7 +1206,6 @@ namespace Infrastructure.Migrations
                         .HasColumnName("Notas");
 
                     b.Property<string>("VIN")
-                        .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)")
                         .HasColumnName("VIN");
@@ -1206,7 +1225,8 @@ namespace Infrastructure.Migrations
                     b.HasIndex("ModelId");
 
                     b.HasIndex("VIN")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"VIN\" IS NOT NULL");
 
                     b.ToTable("Vehiculos", (string)null);
                 });
@@ -1387,8 +1407,7 @@ namespace Infrastructure.Migrations
                     b.HasOne("Domain.Entities.User", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("AuditActionType");
 
@@ -1411,8 +1430,7 @@ namespace Infrastructure.Migrations
                     b.HasOne("Domain.Entities.PaymentMethod", "PaymentMethod")
                         .WithMany()
                         .HasForeignKey("PaymentMethodId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("Domain.Entities.ServiceOrder", "ServiceOrder")
                         .WithOne("Invoice")

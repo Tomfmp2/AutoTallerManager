@@ -8,9 +8,17 @@ namespace Infrastructure.Data.Context;
 
 public class AutoTallerDbContext : DbContext, IApplicationDbContext
 {
-    public AutoTallerDbContext(DbContextOptions<AutoTallerDbContext> options) : base(options)
+    private readonly ICurrentUserService _currentUser;
+    private Dictionary<string, int>? _auditActionIds;
+
+    public AutoTallerDbContext(DbContextOptions<AutoTallerDbContext> options, ICurrentUserService currentUser) : base(options)
     {
+        _currentUser = currentUser;
     }
+
+    /// <summary>Lo usa solo la carga inicial: los catálogos no son cambios que alguien haya hecho.</summary>
+    internal bool SkipAudit { get; set; }
+
     public DbSet<DocumentType> DocumentTypes => Set<DocumentType>();
     public DbSet<EmailDomain> EmailDomains => Set<EmailDomain>();
     public DbSet<PhoneCode> PhoneCodes => Set<PhoneCode>();
@@ -49,38 +57,48 @@ public class AutoTallerDbContext : DbContext, IApplicationDbContext
     public DbSet<Audit> Audits => Set<Audit>();
     public DbSet<Notification> Notifications => Set<Notification>();
 
-
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
         modelBuilder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());
     }
 
-    public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    /// <summary>
+    /// Guarda los cambios junto con su registro de auditoría: quién, cuándo y qué decía antes.
+    /// Son dos escrituras en una transacción porque el id de una fila nueva solo existe después de insertarla.
+    /// </summary>
+    public override async Task<int> SaveChangesAsync(
+        bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
-        foreach (var entry in ChangeTracker.Entries<BaseEntity>())
+        foreach (var entry in ChangeTracker.Entries<BaseEntity>().Where(e => e.State == EntityState.Modified))
         {
-            switch (entry.State)
-            {
-                case EntityState.Added:
-                    
-                    var createdAtProp = entry.Entity.GetType().GetProperty("CreatedAt");
-                    if (createdAtProp != null && createdAtProp.CanWrite)
-                    {
-                        createdAtProp.SetValue(entry.Entity, DateTime.UtcNow);
-                    }
-                    break;
-
-                case EntityState.Modified:
-                    var lastModProp = entry.Entity.GetType().GetProperty("LastModifiedAt");
-                    if (lastModProp != null && lastModProp.CanWrite)
-                    {
-                        lastModProp.SetValue(entry.Entity, DateTime.UtcNow);
-                    }
-                    break;
-            }
+            if (entry.Metadata.FindProperty(nameof(User.LastModifiedAt)) is not null)
+                entry.Property(nameof(User.LastModifiedAt)).CurrentValue = DateTime.UtcNow;
         }
-        return base.SaveChangesAsync(cancellationToken);
-    }
 
+        List<PendingAudit> pending = SkipAudit ? [] : AuditTrail.Capture(ChangeTracker);
+        if (pending.Count == 0)
+            return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+
+        await using var transaction = Database.CurrentTransaction is null
+            ? await Database.BeginTransactionAsync(cancellationToken)
+            : null;
+
+        var written = await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        _auditActionIds ??= await AuditActionTypes.ToDictionaryAsync(t => t.Name, t => t.Id, cancellationToken);
+        Audits.AddRange(pending.Select(p => new Audit
+        {
+            UserId = _currentUser.UserId,
+            AuditActionTypeId = _auditActionIds[p.Action],
+            AffectedEntity = p.Entity.GetType().Name,
+            AffectedRecordId = p.Entity.Id,
+            PreviousValues = p.Before,
+            NewValues = p.After
+        }));
+        await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+
+        if (transaction is not null)
+            await transaction.CommitAsync(cancellationToken);
+        return written;
+    }
 }

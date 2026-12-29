@@ -1,52 +1,37 @@
 using Application.Abstractions;
 using Application.Common;
 using Application.Features.Vehiculos.DTOs;
-using AutoMapper;
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 
 namespace Application.Features.Vehiculos.Queries.GetAllVehiculos;
 
 public class GetAllVehiculosQueryHandler : IRequestHandler<GetAllVehiculosQuery, Result<PagedResult<VehiculoDto>>>
 {
     private readonly IApplicationDbContext _db;
-    private readonly IMapper _mapper;
 
-    public GetAllVehiculosQueryHandler(IApplicationDbContext db, IMapper mapper)
+    public GetAllVehiculosQueryHandler(IApplicationDbContext db)
     {
         _db = db;
-        _mapper = mapper;
     }
 
     public async Task<Result<PagedResult<VehiculoDto>>> Handle(GetAllVehiculosQuery request, CancellationToken cancellationToken)
     {
-        var query = _db.Vehicles
-            .Include(v => v.Model).ThenInclude(m => m!.Brand)
-            .Include(v => v.Color)
-            .Include(v => v.ServiceOrders)
-            .Include(v => v.OwnerHistories)
-                .ThenInclude(h => h.Customer)
-                    .ThenInclude(c => c!.Person)
-            .Where(v => v.IsActive)
-            .AsNoTracking();
-
+        var vehicles = _db.Vehicles.AsQueryable();
+        if (request.PropietarioId is { } ownerId)
+            vehicles = vehicles.Where(v => v.OwnerHistories.Any(h => h.EndDate == null && h.CustomerId == ownerId));
         if (!string.IsNullOrWhiteSpace(request.Search))
         {
-            var s = request.Search.ToLower();
-            query = query.Where(v =>
-                (v.LicensePlate != null && v.LicensePlate.ToLower().Contains(s)) ||
-                v.VIN.ToLower().Contains(s));
+            var search = request.Search.Trim().ToLower();
+            vehicles = vehicles.Where(v =>
+                (v.LicensePlate != null && v.LicensePlate.ToLower().Contains(search)) ||
+                (v.VIN != null && v.VIN.ToLower().Contains(search)) ||
+                v.OwnerHistories.Any(h => h.EndDate == null &&
+                    (h.Customer!.Person!.FirstName + " " + h.Customer.Person.LastName).ToLower().Contains(search)));
         }
 
-        var total = await query.CountAsync(cancellationToken);
-        var items = await query
-            .OrderByDescending(v => v.CreatedAt)
-            .Skip((request.PageNumber - 1) * request.PageSize)
-            .Take(request.PageSize)
-            .ToListAsync(cancellationToken);
-
-        var dtos = _mapper.Map<List<VehiculoDto>>(items);
-        return Result<PagedResult<VehiculoDto>>.Success(
-            new PagedResult<VehiculoDto>(dtos, total, request.PageNumber, request.PageSize));
+        return await vehicles
+            .OrderByDescending(v => v.CreatedAt).ThenByDescending(v => v.Id)
+            .Select(VehiculoDto.Projection)
+            .ToPageAsync(request, cancellationToken);
     }
 }

@@ -1,21 +1,22 @@
 using Application.Abstractions;
 using Application.Common;
+using Domain.Constants;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
-using System.Text.Json.Serialization;
 
 namespace Application.Features.Recepcion.Queries;
 
-public class GetActiveMechanicsQuery : IRequest<Result<List<MechanicDto>>>
-{
-}
+public record GetActiveMechanicsQuery : IRequest<Result<List<MechanicDto>>>;
 
 public class MechanicDto
 {
     public int Id { get; set; }
-    public string Name { get; set; } = string.Empty;
-    public string Email { get; set; } = string.Empty;
-    public List<string> Specialties { get; set; } = new();
+    public string Nombre { get; set; } = string.Empty;
+    public string Correo { get; set; } = string.Empty;
+    public string? Telefono { get; set; }
+    public List<string> Especialidades { get; set; } = new();
+    /// <summary>Vehículos que tiene entre manos ahora mismo.</summary>
+    public int OrdenesActivas { get; set; }
 }
 
 public class GetActiveMechanicsQueryHandler : IRequestHandler<GetActiveMechanicsQuery, Result<List<MechanicDto>>>
@@ -30,22 +31,29 @@ public class GetActiveMechanicsQueryHandler : IRequestHandler<GetActiveMechanics
     public async Task<Result<List<MechanicDto>>> Handle(GetActiveMechanicsQuery request, CancellationToken cancellationToken)
     {
         var mechanics = await _context.Users
-            .Include(u => u.Person)
-                .ThenInclude(p => p.Emails)
-            .Include(u => u.UserRoles)
-                .ThenInclude(ur => ur.Role)
-            .Include(u => u.UserSpecialties)
-                .ThenInclude(us => us.MechanicSpecialty)
-            .Where(u => u.IsActive && u.UserRoles.Any(ur => ur.Role.Name == "Mecanico"))
+            .Where(u => u.UserRoles.Any(r => r.Role!.Name == RoleNames.Mechanic))
+            .Include(u => u.Person).ThenInclude(p => p!.Emails).ThenInclude(e => e.EmailDomain)
+            .Include(u => u.UserSpecialties).ThenInclude(s => s.MechanicSpecialty)
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
+
+        var workload = await _context.ServiceOrders
+            .Where(o => o.MechanicId != null && !o.OrderStatus!.IsFinal && o.OrderStatus.Name != OrderStatusNames.Completed)
+            .GroupBy(o => o.MechanicId!.Value)
+            .Select(g => new { MechanicId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(g => g.MechanicId, g => g.Count, cancellationToken);
+
+        return mechanics
             .Select(u => new MechanicDto
             {
                 Id = u.Id,
-                Name = (u.Person != null) ? u.Person.FirstName + " " + u.Person.LastName : "Mecánico",
-                Email = (u.Person != null && u.Person.Emails.Any()) ? u.Person.Emails.First().EmailUser + "@" + u.Person.Emails.First().EmailDomain.Domain : "",
-                Specialties = u.UserSpecialties.Select(us => us.MechanicSpecialty.Name).ToList()
+                Nombre = u.Person.FullName(),
+                Correo = u.Person.PrimaryEmail() ?? string.Empty,
+                Telefono = u.Person?.Phone,
+                Especialidades = u.UserSpecialties.Select(s => s.MechanicSpecialty!.Name).Order().ToList(),
+                OrdenesActivas = workload.GetValueOrDefault(u.Id)
             })
-            .ToListAsync(cancellationToken);
-
-        return Result<List<MechanicDto>>.Success(mechanics);
+            .OrderBy(m => m.Nombre)
+            .ToList();
     }
 }

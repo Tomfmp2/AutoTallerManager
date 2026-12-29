@@ -1,57 +1,37 @@
+using Application.Common;
 using Application.Features.Clientes.Commands.CreateCliente;
 using Application.Features.Clientes.Commands.DeleteCliente;
 using Application.Features.Clientes.Commands.UpdateCliente;
+using Application.Features.Clientes.DTOs;
 using Application.Features.Clientes.Queries.GetAllClientes;
 using Application.Features.Clientes.Queries.GetClienteById;
+using Domain.Constants;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Api.Controllers;
 
-[ApiController]
-[Route("api/[controller]")]
-[Authorize]
-public class ClientesController : ControllerBase
+[Route("api/clientes")]
+[Authorize(Roles = RoleNames.FrontDesk)]
+public class ClientesController(ISender sender) : ApiController(sender)
 {
-    private readonly IMediator _mediator;
-    public ClientesController(IMediator mediator) => _mediator = mediator;
-
     [HttpGet]
-    public async Task<IActionResult> GetAll([FromQuery] GetAllClientesQuery query)
-    {
-        var result = await _mediator.Send(query);
-        return result.IsSuccess ? Ok(result.Value) : BadRequest(result.Error);
-    }
+    public Task<ActionResult<PagedResult<ClienteDto>>> GetAll([FromQuery] GetAllClientesQuery query) => Send(query);
 
     [HttpGet("{id:int}")]
-    public async Task<IActionResult> GetById(int id)
-    {
-        var result = await _mediator.Send(new GetClienteByIdQuery { Id = id });
-        return result.IsSuccess ? Ok(result.Value) : NotFound(result.Error);
-    }
+    public Task<ActionResult<ClienteDto>> GetById(int id) => Send(new GetClienteByIdQuery { Id = id });
 
     [HttpPost]
-    public async Task<IActionResult> Create([FromBody] CreateClienteCommand command)
-    {
-        var result = await _mediator.Send(command);
-        return result.IsSuccess
-            ? CreatedAtAction(nameof(GetById), new { id = result.Value }, result.Value)
-            : BadRequest(result.Error);
-    }
+    public Task<IActionResult> Create(CreateClienteCommand command) => base.Create(command);
 
     [HttpPut("{id:int}")]
-    public async Task<IActionResult> Update(int id, [FromBody] UpdateClienteCommand command)
+    public Task<IActionResult> Update(int id, UpdateClienteCommand command)
     {
         command.Id = id;
-        var result = await _mediator.Send(command);
-        return result.IsSuccess ? NoContent() : BadRequest(result.Error);
+        return Send(command);
     }
 
     [HttpDelete("{id:int}")]
-    public async Task<IActionResult> Delete(int id)
-    {
-        var result = await _mediator.Send(new DeleteClienteCommand { Id = id });
-        return result.IsSuccess ? NoContent() : NotFound(result.Error);
-    }
+    public Task<IActionResult> Delete(int id) => Send(new DeleteClienteCommand { Id = id });
 }

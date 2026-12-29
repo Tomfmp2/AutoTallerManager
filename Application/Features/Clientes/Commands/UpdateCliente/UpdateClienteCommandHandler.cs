@@ -1,5 +1,7 @@
 using Application.Abstractions;
 using Application.Common;
+using Application.Features.Clientes.Commands.CreateCliente;
+using Application.Features.Usuarios;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -18,23 +20,17 @@ public class UpdateClienteCommandHandler : IRequestHandler<UpdateClienteCommand,
     {
         var customer = await _db.Customers
             .Include(c => c.Person)
-                .ThenInclude(p => p!.Phones)
-            .FirstOrDefaultAsync(c => c.Id == request.Id && c.IsActive, cancellationToken);
-
+            .FirstOrDefaultAsync(c => c.Id == request.Id, cancellationToken);
         if (customer is null)
-            return Result.Failure($"No se encontró el cliente con ID {request.Id}.");
+            return Result.NotFound("Cliente no encontrado.");
 
-        var names = request.Nombre.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
-        customer.Person!.FirstName = names.Length > 0 ? names[0] : customer.Person.FirstName;
-        customer.Person.LastName  = names.Length > 1 ? names[1] : string.Empty;
+        var phone = request.Telefono.Trim();
+        if (await _db.IsPhoneTakenAsync(phone, customer.PersonId, cancellationToken))
+            return Result.Failure("Ese teléfono ya está registrado.");
 
-        var primaryPhone = customer.Person.Phones.FirstOrDefault(p => p.IsPrimary)
-                        ?? customer.Person.Phones.FirstOrDefault();
-        if (primaryPhone is not null)
-            primaryPhone.PhoneNumber = request.Telefono;
-
+        (customer.Person!.FirstName, customer.Person.LastName) = CreateClienteCommandHandler.SplitName(request.Nombre);
+        customer.Person.Phone = phone;
         customer.AddressStreet = request.Direccion;
-
         await _db.SaveChangesAsync(cancellationToken);
         return Result.Success();
     }

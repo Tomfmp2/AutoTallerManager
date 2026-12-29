@@ -17,10 +17,13 @@ public class DeleteVehiculoCommandHandler : IRequestHandler<DeleteVehiculoComman
     public async Task<Result> Handle(DeleteVehiculoCommand request, CancellationToken cancellationToken)
     {
         var vehicle = await _db.Vehicles
-            .FirstOrDefaultAsync(v => v.Id == request.Id && v.IsActive, cancellationToken);
+            .FirstOrDefaultAsync(v => v.Id == request.Id, cancellationToken);
 
         if (vehicle is null)
-            return Result.Failure($"No se encontró el vehículo con ID {request.Id}.");
+            return Result.NotFound($"No se encontró el vehículo con ID {request.Id}.");
+
+        if (await _db.ServiceOrders.AnyAsync(o => o.VehicleId == vehicle.Id && !o.OrderStatus!.IsFinal, cancellationToken))
+            return Result.Failure("El vehículo tiene una orden abierta. Ciérrala antes de darlo de baja.");
 
         vehicle.IsActive = false;
         await _db.SaveChangesAsync(cancellationToken);

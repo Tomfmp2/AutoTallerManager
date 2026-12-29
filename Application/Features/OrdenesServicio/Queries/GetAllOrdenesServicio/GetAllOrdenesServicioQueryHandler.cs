@@ -1,7 +1,6 @@
 using Application.Abstractions;
 using Application.Common;
 using Application.Features.OrdenesServicio.DTOs;
-using AutoMapper;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,39 +10,33 @@ public class GetAllOrdenesServicioQueryHandler
     : IRequestHandler<GetAllOrdenesServicioQuery, Result<PagedResult<OrdenServicioDto>>>
 {
     private readonly IApplicationDbContext _db;
-    private readonly IMapper _mapper;
 
-    public GetAllOrdenesServicioQueryHandler(IApplicationDbContext db, IMapper mapper)
+    public GetAllOrdenesServicioQueryHandler(IApplicationDbContext db)
     {
         _db = db;
-        _mapper = mapper;
     }
 
     public async Task<Result<PagedResult<OrdenServicioDto>>> Handle(
         GetAllOrdenesServicioQuery request, CancellationToken cancellationToken)
     {
-        var query = _db.ServiceOrders
-            .Include(o => o.Vehicle)
-                .ThenInclude(v => v!.OwnerHistories)
-                    .ThenInclude(h => h.Customer)
-                        .ThenInclude(c => c!.Person)
-            .Include(o => o.ServiceType)
-            .Include(o => o.Mechanic).ThenInclude(m => m!.Person)
-            .Include(o => o.OrderStatus)
-            .AsNoTracking();
+        var query = _db.ServiceOrders.AsNoTracking().IncludeDetails();
+        if (request.Estados.Length > 0)
+            query = query.Where(o => request.Estados.Contains(o.OrderStatus!.Name));
+        if (request.MecanicoId is not null)
+            query = query.Where(o => o.MechanicId == request.MecanicoId);
+        if (!string.IsNullOrWhiteSpace(request.Search))
+        {
+            var search = request.Search.Trim().ToLower();
+            query = query.Where(o =>
+                (o.Vehicle!.LicensePlate != null && o.Vehicle.LicensePlate.ToLower().Contains(search)) ||
+                o.Vehicle.OwnerHistories.Any(h => h.EndDate == null &&
+                    (h.Customer!.Person!.FirstName + " " + h.Customer.Person.LastName).ToLower().Contains(search)));
+        }
 
-        if (request.EstadoId.HasValue)
-            query = query.Where(o => o.OrderStatusId == request.EstadoId.Value);
-
-        var total = await query.CountAsync(cancellationToken);
-        var items = await query
-            .OrderByDescending(o => o.EntryDate)
-            .Skip((request.PageNumber - 1) * request.PageSize)
-            .Take(request.PageSize)
-            .ToListAsync(cancellationToken);
-
-        var dtos = _mapper.Map<List<OrdenServicioDto>>(items);
-        return Result<PagedResult<OrdenServicioDto>>.Success(
-            new PagedResult<OrdenServicioDto>(dtos, total, request.PageNumber, request.PageSize));
+        var page = await query
+            .OrderByDescending(o => o.EntryDate).ThenByDescending(o => o.Id)
+            .ToPageAsync(request, cancellationToken);
+        return new PagedResult<OrdenServicioDto>(
+            page.Items.Select(OrdenServicioDto.From).ToList(), page.TotalCount, page.PageNumber, page.PageSize);
     }
 }

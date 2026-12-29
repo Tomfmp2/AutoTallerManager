@@ -20,10 +20,11 @@ public class UpdateRepuestoCommandHandler : IRequestHandler<UpdateRepuestoComman
             .FirstOrDefaultAsync(p => p.Id == request.Id && p.IsActive, cancellationToken);
 
         if (part is null)
-            return Result.Failure($"No se encontró el repuesto con ID {request.Id}.");
+            return Result.NotFound($"No se encontró el repuesto con ID {request.Id}.");
 
         part.Description     = request.Descripcion;
         part.UnitPrice       = request.PrecioUnitario;
+        part.Stock           = request.StockActual;
         part.MinimumStock    = request.StockMinimo;
         part.StorageLocation = request.Ubicacion;
         part.PartBrand       = request.Marca;

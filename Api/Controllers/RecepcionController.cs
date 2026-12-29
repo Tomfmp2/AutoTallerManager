@@ -1,85 +1,18 @@
-using Application.Features.Recepcion.Commands;
-using Application.Features.Recepcion.Commands.GenerateInvoice;
-using Application.Features.Recepcion.Commands.ConfirmPayment;
 using Application.Features.Recepcion.Queries;
-using Application.Features.Recepcion.Queries.GetDiagnosticOrders;
+using Domain.Constants;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using System.Security.Claims;
 
 namespace Api.Controllers;
 
-[ApiController]
-[Route("api/[controller]")]
-[Authorize(Roles = "Recepcionista,Administrador")]
-public class RecepcionController : ControllerBase
+[Route("api/recepcion")]
+[Authorize(Roles = RoleNames.FrontDesk)]
+public class RecepcionController(ISender sender) : ApiController(sender)
 {
-    private readonly IMediator _mediator;
-
-    public RecepcionController(IMediator mediator)
-    {
-        _mediator = mediator;
-    }
-
-    private int? GetUserId()
-    {
-        var userIdString = User.FindFirst(ClaimTypes.NameIdentifier)?.Value
-                        ?? User.FindFirst("id")?.Value
-                        ?? User.FindFirst("sub")?.Value;
-        return int.TryParse(userIdString, out int id) ? id : null;
-    }
-
-    [HttpGet("ordenes/pendientes")]
-    public async Task<IActionResult> GetPendingOrders()
-    {
-        var result = await _mediator.Send(new GetPendingOrdersQuery());
-        return result.IsSuccess ? Ok(result.Value) : BadRequest(new { message = result.Error });
-    }
-
-    [HttpGet("dashboard-stats")]
-    public async Task<IActionResult> GetDashboardStats()
-    {
-        var result = await _mediator.Send(new Application.Features.Recepcion.Queries.GetReceptionStats.GetReceptionStatsQuery());
-        return result.IsSuccess ? Ok(result.Value) : BadRequest(new { message = result.Error });
-    }
-
-    [HttpGet("ordenes/diagnostico-completado")]
-    public async Task<IActionResult> GetDiagnosticOrders()
-    {
-        var result = await _mediator.Send(new GetDiagnosticOrdersQuery());
-        return result.IsSuccess ? Ok(result.Value) : BadRequest(new { message = result.Error });
-    }
-
-    [HttpGet("ordenes/esperando-pago")]
-    public async Task<IActionResult> GetWaitingPaymentOrders()
-    {
-        var result = await _mediator.Send(new GetWaitingPaymentOrdersQuery());
-        return result.IsSuccess ? Ok(result.Value) : BadRequest(new { message = result.Error });
-    }
-
-
-
-    [HttpPost("ordenes/{id:int}/generar-factura")]
-    public async Task<IActionResult> GenerateInvoice(int id)
-    {
-        var result = await _mediator.Send(new GenerateInvoiceCommand { ServiceOrderId = id });
-        return result.IsSuccess ? Ok(new { invoiceId = result.Value, message = "Factura generada y enviada a revisión." }) : BadRequest(new { message = result.Error });
-    }
-
-    [HttpPost("facturas/{id:int}/confirmar-pago")]
-    public async Task<IActionResult> ConfirmPayment(int id)
-    {
-        var result = await _mediator.Send(new ConfirmPaymentCommand { InvoiceId = id });
-        return result.IsSuccess ? Ok(new { message = "Pago confirmado y orden en proceso." }) : BadRequest(new { message = result.Error });
-    }
+    [HttpGet("resumen")]
+    public Task<ActionResult<ReceptionStatsDto>> Resumen() => Send(new GetReceptionStatsQuery());
 
     [HttpGet("mecanicos")]
-    public async Task<IActionResult> GetActiveMechanics()
-    {
-        var result = await _mediator.Send(new GetActiveMechanicsQuery());
-        return result.IsSuccess ? Ok(result.Value) : BadRequest(new { message = result.Error });
-    }
+    public Task<ActionResult<List<MechanicDto>>> Mecanicos() => Send(new GetActiveMechanicsQuery());
 }
-
-

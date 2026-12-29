@@ -1,139 +1,97 @@
+using System.Security.Cryptography;
 using System.Text;
+using Api.Errors;
+using Api.Health;
+using Api.Security;
 using Application;
+using Application.Abstractions;
 using Infrastructure;
 using Infrastructure.Data;
-using Infrastructure.Data.Context;
-using Api.Services;
-using Application.Abstractions;
+using Infrastructure.Identity;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
-using AspNetCoreRateLimit;
-
-using Api.Filters;
 
 var builder = WebApplication.CreateBuilder(args);
+var configuration = builder.Configuration;
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
-
 builder.Services.AddApplicationServices();
-builder.Services.AddInfrastructureServices(builder.Configuration);
+builder.Services.AddInfrastructureServices(configuration);
 
-builder.Services.AddControllers(options => 
-{
-    options.Filters.Add<PaginationHeaderFilter>();
-});
+builder.Services.AddControllers().ConfigureApiBehaviorOptions(options =>
+    options.InvalidModelStateResponseFactory = _ =>
+        new BadRequestObjectResult(new ApiError("Los datos enviados no son válidos.")));
+builder.Services.AddExceptionHandler<ApiExceptionHandler>();
+builder.Services.AddProblemDetails();
+builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("base de datos");
+builder.Services.AddRequestLimits(configuration);
 
-builder.Services.AddMemoryCache();
-builder.Services.Configure<IpRateLimitOptions>(builder.Configuration.GetSection("IpRateLimiting"));
-builder.Services.AddInMemoryRateLimiting();
-builder.Services.AddSingleton<IRateLimitConfiguration, RateLimitConfiguration>();
+var jwt = configuration.GetSection(JwtOptions.Section).Get<JwtOptions>() ?? new JwtOptions();
+var generatedJwtKey = string.IsNullOrWhiteSpace(jwt.Key);
+if (generatedJwtKey)
+    jwt.Key = Convert.ToBase64String(RandomNumberGenerator.GetBytes(JwtOptions.MinimumKeyBytes));
+else if (Encoding.UTF8.GetByteCount(jwt.Key) < JwtOptions.MinimumKeyBytes)
+    throw new InvalidOperationException($"Jwt__Key debe tener al menos {JwtOptions.MinimumKeyBytes} caracteres.");
+builder.Services.AddSingleton(Microsoft.Extensions.Options.Options.Create(jwt));
 
-var jwtSettings = builder.Configuration.GetSection("JwtSettings");
-var key = Encoding.UTF8.GetBytes(jwtSettings["Key"]!);
-
-builder.Services.AddAuthentication(options =>
-{
-    options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
-    options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
-})
-.AddJwtBearer(options =>
-{
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
     options.TokenValidationParameters = new TokenValidationParameters
     {
-        ValidateIssuer = true,
-        ValidateAudience = true,
-        ValidateLifetime = true,
+        ValidIssuer = jwt.Issuer,
+        ValidAudience = jwt.Audience,
+        IssuerSigningKey = jwt.SigningKey,
         ValidateIssuerSigningKey = true,
-        ValidIssuer = jwtSettings["Issuer"],
-        ValidAudience = jwtSettings["Audience"],
-        IssuerSigningKey = new SymmetricSecurityKey(key)
-    };
-});
+        ClockSkew = TimeSpan.FromSeconds(30)
+    });
+builder.Services.AddScoped<IAuthorizationHandler, WorkshopChiefHandler>();
+builder.Services.AddAuthorizationBuilder()
+    .AddPolicy(Policies.WorkshopChief, policy => policy.RequireAuthenticatedUser().AddRequirements(new WorkshopChiefRequirement()));
 
-builder.Services.AddAuthorization();
-
-builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
 {
     options.SwaggerDoc("v1", new OpenApiInfo
     {
         Title = "AutoTallerManager API",
         Version = "v1",
-        Description = "Backend RESTful para gestión integral de talleres automotrices."
+        Description = "El recorrido de un vehículo por el taller: cita, diagnóstico, factura, pago, reparación y entrega."
     });
-
-    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    var bearer = new OpenApiSecurityScheme
     {
-        Name = "Authorization",
-        Type = SecuritySchemeType.ApiKey,
-        Scheme = "Bearer",
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
         BearerFormat = "JWT",
-        In = ParameterLocation.Header,
-        Description = "Ingresa el token así: Bearer {tu_token}"
-    });
-
-    options.AddSecurityRequirement(new OpenApiSecurityRequirement
-    {
-        {
-            new OpenApiSecurityScheme
-            {
-                Reference = new OpenApiReference
-                {
-                    Type = ReferenceType.SecurityScheme,
-                    Id = "Bearer"
-                }
-            },
-            Array.Empty<string>()
-        }
-    });
-});
-
-builder.Services.AddCors(options =>
-{
-    options.AddPolicy("AllowAll", policy =>
-    {
-        policy.AllowAnyOrigin()
-              .AllowAnyMethod()
-              .AllowAnyHeader();
-    });
+        Description = "Pega el token que devuelve /api/auth/login.",
+        Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "Bearer" }
+    };
+    options.AddSecurityDefinition("Bearer", bearer);
+    options.AddSecurityRequirement(new OpenApiSecurityRequirement { [bearer] = [] });
 });
 
 var app = builder.Build();
 
+if (generatedJwtKey)
+    app.Logger.LogWarning("Jwt__Key no está definida: se usa una clave que solo dura hasta que se reinicie el servidor.");
+
 using (var scope = app.Services.CreateScope())
-{
-    var context = scope.ServiceProvider.GetRequiredService<AutoTallerDbContext>();
-    await DbInitializer.InitializeAsync(context);
+    await scope.ServiceProvider.GetRequiredService<DbInitializer>().InitializeAsync();
 
-    if (!context.ServiceTypes.Any(s => s.Name == "Análisis del Mecánico"))
-    {
-        context.ServiceTypes.Add(new Domain.Entities.ServiceType 
-        { 
-            Name = "Análisis del Mecánico", 
-            EstimatedDurationHours = 0, 
-            PricePerHour = 0 
-        });
-        await context.SaveChangesAsync();
-    }
-}
-
+// Sin CORS a propósito: la web y la API salen por la misma dirección (nginx en Docker, el proxy de Vite al desarrollar).
+app.UseExceptionHandler();
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
-    app.UseSwaggerUI(options =>
-    {
-        options.SwaggerEndpoint("/swagger/v1/swagger.json", "AutoTallerManager API v1");
-        options.RoutePrefix = string.Empty; 
-    });
+    app.UseSwaggerUI();
 }
-
-app.UseCors("AllowAll");
-app.UseIpRateLimiting();
-app.UseHttpsRedirection();
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
+app.MapHealthChecks("/health").DisableRateLimiting();
 
 app.Run();
+
+public partial class Program;

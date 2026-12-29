@@ -16,7 +16,7 @@ public class VehicleConfiguration : IEntityTypeConfiguration<Vehicle>
         builder.Property(v => v.ColorId).HasColumnName("IdColor").IsRequired();
 
         builder.Property(v => v.LicensePlate).HasColumnName("Placa").HasMaxLength(15);
-        builder.Property(v => v.VIN).HasColumnName("VIN").HasMaxLength(50).IsRequired();
+        builder.Property(v => v.VIN).HasColumnName("VIN").HasMaxLength(50);
         builder.Property(v => v.Year).HasColumnName("Anio");
         builder.Property(v => v.Mileage).HasColumnName("Kilometraje").HasDefaultValue(0);
         builder.Property(v => v.FuelType).HasColumnName("TipoCombustible").HasMaxLength(30);
@@ -41,7 +41,7 @@ public class VehicleConfiguration : IEntityTypeConfiguration<Vehicle>
 
 
 
-        builder.HasIndex(v => v.VIN).IsUnique();
+        builder.HasIndex(v => v.VIN).IsUnique().HasFilter("\"VIN\" IS NOT NULL");
         builder.HasIndex(v => v.LicensePlate).IsUnique().HasFilter("\"Placa\" IS NOT NULL");
         builder.HasQueryFilter(v => v.IsActive);
     }

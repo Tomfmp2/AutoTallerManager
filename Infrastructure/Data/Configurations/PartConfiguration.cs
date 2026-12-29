@@ -31,6 +31,9 @@ public class PartConfiguration : IEntityTypeConfiguration<Part>
         builder.Property(p => p.CreatedAt).HasColumnName("FechaCreacion");
         builder.Property(p => p.LastModifiedAt).HasColumnName("FechaModificacion");
 
+        // Dos pagos a la vez no pueden gastar las mismas existencias
+        builder.Property<uint>("Version").IsRowVersion();
+
         // Relaciones
         builder.HasOne(p => p.Category)
             .WithMany()

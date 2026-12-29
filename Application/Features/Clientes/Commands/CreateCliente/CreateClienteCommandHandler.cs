@@ -1,88 +1,37 @@
 using Application.Abstractions;
 using Application.Common;
+using Application.Features.Usuarios;
 using Domain.Entities;
 using MediatR;
 
 namespace Application.Features.Clientes.Commands.CreateCliente;
 
+/// <summary>Recepción registra a un cliente que llegó al taller. No le crea cuenta para entrar.</summary>
 public class CreateClienteCommandHandler : IRequestHandler<CreateClienteCommand, Result<int>>
 {
-    private readonly IUnitOfWork _unitOfWork;
+    private readonly IApplicationDbContext _db;
 
-    public CreateClienteCommandHandler(IUnitOfWork unitOfWork)
+    public CreateClienteCommandHandler(IApplicationDbContext db)
     {
-        _unitOfWork = unitOfWork;
+        _db = db;
     }
 
     public async Task<Result<int>> Handle(CreateClienteCommand request, CancellationToken cancellationToken)
     {
-        var names = request.Nombre.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
-        var firstName = names.Length > 0 ? names[0] : string.Empty;
-        var lastName = names.Length > 1 ? names[1] : string.Empty;
+        var (firstName, lastName) = SplitName(request.Nombre);
+        var person = await _db.CreatePersonAsync(firstName, lastName, request.Correo, request.Telefono, cancellationToken);
+        if (person.IsFailure)
+            return Result<int>.From(person);
 
-        var emailParts = request.Correo.Split('@');
-        if (emailParts.Length != 2) return Result<int>.Failure("Formato de correo inválido.");
+        var customer = new Customer { Person = person.Value, AddressStreet = request.Direccion };
+        _db.Customers.Add(customer);
+        await _db.SaveChangesAsync(cancellationToken);
+        return customer.Id;
+    }
 
-        var emailUser = emailParts[0];
-        var domainName = emailParts[1];
-
-        var emailDomainRepo = _unitOfWork.Repository<EmailDomain>();
-        var domains = await emailDomainRepo.GetAsync(d => d.Domain == domainName, disableTracking: false, cancellationToken: cancellationToken);
-        var emailDomain = domains.FirstOrDefault();
-        if (emailDomain == null)
-        {
-            emailDomain = new EmailDomain { Domain = domainName };
-            await emailDomainRepo.AddAsync(emailDomain, cancellationToken);
-            await _unitOfWork.CommitAsync(cancellationToken);
-        }
-
-        var phoneCodeRepo = _unitOfWork.Repository<PhoneCode>();
-        var phoneCodes = await phoneCodeRepo.GetAsync(p => p.Code == "+57", disableTracking: false, cancellationToken: cancellationToken);
-        var phoneCode = phoneCodes.FirstOrDefault();
-        if (phoneCode == null)
-        {
-            phoneCode = new PhoneCode { Code = "+57", Country = "Colombia" };
-            await phoneCodeRepo.AddAsync(phoneCode, cancellationToken);
-            await _unitOfWork.CommitAsync(cancellationToken);
-        }
-
-        var person = new Person
-        {
-            FirstName = firstName,
-            LastName = lastName,
-            Emails = new List<PersonEmail>
-            {
-                new PersonEmail
-                {
-                    EmailUser = emailUser,
-                    EmailDomainId = emailDomain.Id,
-                    IsPrimary = true
-                }
-            },
-            Phones = new List<PersonPhone>
-            {
-                new PersonPhone
-                {
-                    PhoneNumber = request.Telefono,
-                    PhoneCodeId = phoneCode.Id,
-                    IsPrimary = true
-                }
-            }
-        };
-
-        await _unitOfWork.Repository<Person>().AddAsync(person, cancellationToken);
-
-        var customer = new Customer
-        {
-            Person = person,
-            AddressStreet = request.Direccion,
-            IsActive = true
-        };
-
-        await _unitOfWork.Repository<Customer>().AddAsync(customer, cancellationToken);
-        await _unitOfWork.CommitAsync(cancellationToken);
-
-        return Result<int>.Success(customer.Id);
+    internal static (string First, string Last) SplitName(string fullName)
+    {
+        var names = fullName.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return (names.ElementAtOrDefault(0) ?? string.Empty, names.ElementAtOrDefault(1) ?? string.Empty);
     }
 }
-

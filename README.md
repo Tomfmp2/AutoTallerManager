@@ -1,6 +1,6 @@
 # AutoTallerManager
 
-[![CI](https://github.com/Tomfmp2/AutoTallerManager-/actions/workflows/ci.yml/badge.svg)](https://github.com/Tomfmp2/AutoTallerManager-/actions/workflows/ci.yml)
+[![CI](https://github.com/Tomfmp2/AutoTallerManager/actions/workflows/ci.yml/badge.svg)](https://github.com/Tomfmp2/AutoTallerManager/actions/workflows/ci.yml)
 
 Lleva el trabajo de un taller de carros, de la cita a la factura. El cliente pide la cita, el mecánico diagnostica, el jefe de taller lo revisa, recepción cobra y el carro vuelve con su dueño. Cada quien entra con su cuenta y ve lo que le toca.
 
@@ -13,8 +13,8 @@ API en C# con .NET 10 y PostgreSQL. Web en React y TypeScript.
 Solo hace falta Docker.
 
 ```bash
-git clone https://github.com/Tomfmp2/AutoTallerManager-.git
-cd AutoTallerManager-
+git clone https://github.com/Tomfmp2/AutoTallerManager.git
+cd AutoTallerManager
 docker compose up --build
 ```
 

@@ -248,6 +248,7 @@ public class AccessTests(WorkshopApi api)
             await client.FailAsync(HttpStatusCode.Unauthorized, "/api/auth/login", guess);
 
         Assert.Contains("Espera un minuto", await client.FailAsync(HttpStatusCode.TooManyRequests, "/api/auth/login", guess));
+        await client.FailAsync(HttpStatusCode.Unauthorized, "/api/auth/refresh");
     }
 
     [Fact]

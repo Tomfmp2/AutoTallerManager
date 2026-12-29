@@ -5,7 +5,7 @@ namespace Api.Security;
 
 public static class RateLimits
 {
-    /// <summary>Entrar, registrarse y renovar la sesión: lo que alguien repetiría para adivinar una contraseña.</summary>
+    /// <summary>Donde se podría adivinar una contraseña a fuerza de repetir. Renovar la sesión no cuenta: su token no se adivina.</summary>
     public const string Credentials = nameof(Credentials);
 
     private const int DefaultRequestsPerMinute = 300;

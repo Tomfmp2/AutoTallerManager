@@ -18,10 +18,10 @@ using Microsoft.AspNetCore.RateLimiting;
 namespace Api.Controllers;
 
 [Route("api/auth")]
-[EnableRateLimiting(RateLimits.Credentials)]
 public class AuthController(ISender sender) : ApiController(sender)
 {
     [HttpPost("login")]
+    [EnableRateLimiting(RateLimits.Credentials)]
     public async Task<ActionResult<LoginResponseDto>> Login(LoginCommand command) => Open(await Sender.Send(command));
 
     /// <summary>Cambia el token de la cookie por una sesión nueva. Cada token sirve una sola vez.</summary>
@@ -40,11 +40,11 @@ public class AuthController(ISender sender) : ApiController(sender)
 
     /// <summary>Identificador público con el que la web pide la cuenta de Google. Es null si no está configurado.</summary>
     [HttpGet("google")]
-    [DisableRateLimiting]
     public GoogleClient GoogleClient([FromServices] IConfiguration configuration) => new(configuration["Google:ClientId"]);
 
     /// <summary>Devuelve la sesión si la cuenta existe o los datos de Google para completar el registro.</summary>
     [HttpPost("google")]
+    [EnableRateLimiting(RateLimits.Credentials)]
     public async Task<ActionResult<GoogleLoginResult>> Google(GoogleLoginCommand command)
     {
         var result = await Sender.Send(command);
@@ -56,6 +56,7 @@ public class AuthController(ISender sender) : ApiController(sender)
     }
 
     [HttpPost("password")]
+    [EnableRateLimiting(RateLimits.Credentials)]
     [Authorize]
     public async Task<ActionResult<LoginResponseDto>> ChangePassword(ChangePasswordCommand command)
     {
@@ -66,15 +67,16 @@ public class AuthController(ISender sender) : ApiController(sender)
 
     /// <summary>Un cliente crea su propia cuenta.</summary>
     [HttpPost("register-public")]
+    [EnableRateLimiting(RateLimits.Credentials)]
     public Task<IActionResult> RegisterPublic(PublicRegisterCommand command) => Create(command);
 
     [HttpPost("register-google")]
+    [EnableRateLimiting(RateLimits.Credentials)]
     public Task<IActionResult> RegisterGoogle(RegisterGoogleCommand command) => Create(command);
 
     /// <summary>El personal crea la cuenta de otra persona. Recepción solo puede crear mecánicos y clientes.</summary>
     [HttpPost("register")]
     [Authorize(Roles = RoleNames.FrontDesk)]
-    [DisableRateLimiting]
     public Task<IActionResult> Register(RegisterCommand command)
     {
         command.RequestedByAdmin = User.IsInRole(RoleNames.Admin);

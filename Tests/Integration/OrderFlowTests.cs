@@ -177,13 +177,16 @@ public class OrderFlowTests(WorkshopApi api)
         var (_, orderId) = await api.NewAppointmentAsync();
         await workshop.AssignAsync(orderId);
 
-        var changes = await api.Admin.GetAsync<Page<JsonElement>>($"/api/admin/cambios?entidad=ServiceOrder&registroId={orderId}");
+        var changes = await api.Admin.GetAsync<Page<Change>>($"/api/admin/cambios?entidad=ServiceOrder&registroId={orderId}");
 
-        Assert.Equal(["UPDATE", "CREATE"], changes.Items.Select(c => c.GetProperty("accion").GetString()));
+        Assert.Equal(["UPDATE", "CREATE"], changes.Items.Select(c => c.Accion));
         var assigned = changes.Items[0];
-        Assert.StartsWith("Mecanico", assigned.GetProperty("usuario").GetString());
-        Assert.Contains("\"MechanicId\": null", assigned.GetProperty("antes").GetString());
-        Assert.Contains($"\"MechanicId\": {workshop.Mechanic.Id}", assigned.GetProperty("despues").GetString());
+        Assert.Equal(await NameOf(workshop.Chief), assigned.Usuario);
+        Assert.Contains(new FieldChange("Estado", "Pendiente", "Programada"), assigned.Campos);
+        Assert.Contains(new FieldChange("Mecánico", null, await NameOf(workshop.Mechanic)), assigned.Campos);
+
+        Task<string> NameOf(Member member) => api.QueryAsync(db =>
+            db.Users.Where(u => u.Id == member.Id).Select(u => u.Person!.FirstName + " " + u.Person.LastName).SingleAsync());
     }
 
     [Fact]

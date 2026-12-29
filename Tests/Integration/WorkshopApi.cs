@@ -147,6 +147,10 @@ public record Order(
     int Id, string Estado, string? Descripcion, string? MecanicoNombre, DateTime? FechaInicio, DateTime? FechaEntregaEstimada,
     DateTime? FechaEntrega, int? FacturaId, string? EstadoFactura, decimal? TotalFactura);
 
+public record Change(string? Usuario, string Accion, List<FieldChange> Campos);
+
+public record FieldChange(string Campo, string? Antes, string? Despues);
+
 public record Page<T>(List<T> Items, int TotalCount);
 
 public static class HttpClientExtensions

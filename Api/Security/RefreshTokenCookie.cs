@@ -19,9 +19,13 @@ public static class RefreshTokenCookie
     private static CookieOptions Options(HttpContext http, DateTime? expiresAt) => new()
     {
         HttpOnly = true,
-        Secure = http.Request.IsHttps,
+        Secure = http.Request.IsHttps || !AllowsHttp(http),
         SameSite = SameSiteMode.Strict,
         Path = Path,
         Expires = expiresAt
     };
+
+    // Solo para abrir la aplicación en el propio equipo, sin certificado.
+    private static bool AllowsHttp(HttpContext http) =>
+        http.RequestServices.GetRequiredService<IConfiguration>().GetValue<bool>("Session:AllowHttp");
 }

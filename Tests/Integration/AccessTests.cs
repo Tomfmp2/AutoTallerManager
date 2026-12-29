@@ -114,13 +114,25 @@ public class AccessTests(WorkshopApi api)
     [Fact]
     public async Task Entrar_con_Google_anula_la_contrasena_de_quien_registro_un_correo_ajeno()
     {
-        var intruder = await api.NewMemberAsync(RoleNames.Customer);
+        var intruder = await api.SelfRegisterAsync();
         var client = api.CreateClient();
 
         var owner = await client.PostAsync<JsonElement>("/api/auth/google", new { accessToken = intruder.Email });
 
         Assert.Equal(intruder.Email, owner.GetProperty("session").GetProperty("email").GetString());
         await client.FailAsync(HttpStatusCode.Unauthorized, "/api/auth/login", new { email = intruder.Email, password = WorkshopApi.Password });
+    }
+
+    [Fact]
+    public async Task Una_cuenta_con_el_correo_sin_confirmar_no_pasa_a_ser_del_personal()
+    {
+        var customer = await api.SelfRegisterAsync();
+
+        var response = await api.Admin.PutAsJsonAsync($"/api/admin/usuarios/{customer.Id}",
+            new { firstName = "Laura", lastName = "Gómez", role = RoleNames.Admin, isActive = true });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await customer.Client.GetAsync("/api/admin/usuarios")).StatusCode);
     }
 
     [Fact]
@@ -163,6 +175,7 @@ public class AccessTests(WorkshopApi api)
             var cookie = Assert.Single(response.Headers.GetValues("Set-Cookie"));
             Assert.Contains("httponly", cookie);
             Assert.Contains("samesite=strict", cookie);
+            Assert.Contains("secure", cookie);
             return cookie.Split(';')[0];
         }
     }

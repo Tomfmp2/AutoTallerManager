@@ -130,7 +130,7 @@ public class DbInitializer
                 LastName = "del taller",
                 Emails =
                 {
-                    new PersonEmail { EmailUser = AdminEmailUser, EmailDomain = new EmailDomain { Domain = AdminEmailDomain }, IsPrimary = true }
+                    new PersonEmail { EmailUser = AdminEmailUser, EmailDomain = new EmailDomain { Domain = AdminEmailDomain }, IsPrimary = true, IsVerified = true }
                 }
             },
             UserRoles = { new UserRole { Role = await _db.Roles.FirstAsync(r => r.Name == RoleNames.Admin) } }

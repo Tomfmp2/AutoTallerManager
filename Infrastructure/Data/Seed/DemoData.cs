@@ -211,7 +211,7 @@ internal class DemoData
             FirstName = firstName,
             LastName = lastName,
             Phone = phone,
-            Emails = { new PersonEmail { EmailUser = emailUser, EmailDomain = domain, IsPrimary = true } }
+            Emails = { new PersonEmail { EmailUser = emailUser, EmailDomain = domain, IsPrimary = true, IsVerified = true } }
         };
     }
 

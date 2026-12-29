@@ -8,7 +8,7 @@ public class PersonEmail : BaseEntity
     public int EmailDomainId { get; set; }
     public string EmailUser {  get; set; } = string.Empty;
     public bool IsPrimary { get; set; } = false;
-    /// <summary>Alguien demostró que el correo es suyo. Hoy solo ocurre al entrar con Google.</summary>
+    /// <summary>Consta de quién es: lo confirmó Google o la cuenta la creó el propio taller. El registro público no lo comprueba.</summary>
     public bool IsVerified { get; set; }
 
     // Navegacion 

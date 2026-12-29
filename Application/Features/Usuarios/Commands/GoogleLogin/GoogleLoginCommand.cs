@@ -1,7 +1,6 @@
 using Application.Abstractions;
 using Application.Common;
 using Application.Features.Usuarios.DTOs;
-using Domain.Constants;
 using Domain.Entities;
 using MediatR;
 
@@ -45,7 +44,7 @@ public class GoogleLoginCommandHandler : IRequestHandler<GoogleLoginCommand, Res
     /// <summary>
     /// El registro público no comprueba el correo, así que otra persona pudo crear esta cuenta con él.
     /// La primera vez que el dueño entra con Google, la contraseña que tuviera deja de servir.
-    /// Las cuentas del personal las crea el taller y no corren ese riesgo.
+    /// Las cuentas que crea el taller ya nacen confirmadas.
     /// </summary>
     private void ConfirmOwnership(User user, string address)
     {
@@ -54,7 +53,6 @@ public class GoogleLoginCommandHandler : IRequestHandler<GoogleLoginCommand, Res
             return;
 
         email.IsVerified = true;
-        if (user.UserRoles.Any(r => r.Role!.Name == RoleNames.Customer))
-            user.PasswordHash = _passwordHasher.Hash(_jwtService.GenerateRefreshToken());
+        user.PasswordHash = _passwordHasher.Hash(_jwtService.GenerateRefreshToken());
     }
 }

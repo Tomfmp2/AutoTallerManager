@@ -77,6 +77,18 @@ public class WorkshopApi : WebApplicationFactory<Program>, IAsyncLifetime
         return new Member(created.Id, email, await LoginAsync(email));
     }
 
+    /// <summary>Se registra por su cuenta: nadie comprobó que el correo sea suyo.</summary>
+    public async Task<Member> SelfRegisterAsync()
+    {
+        var number = Interlocked.Increment(ref _sequence);
+        var email = $"registro{number}@pruebas.example.com";
+        var created = await CreateClient().PostAsync<Created>("/api/auth/register-public", new
+        {
+            firstName = "Laura", lastName = "Gómez", email, password = Password, phone = $"32{number:D8}", dateOfBirth = new DateTime(1990, 5, 20)
+        });
+        return new Member(created.Id, email, await LoginAsync(email));
+    }
+
     public async Task<int> NewVehicleAsync(Member customer)
     {
         var catalogs = await customer.Client.GetAsync<JsonElement>("/api/catalogos/vehiculos");

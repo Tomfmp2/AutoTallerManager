@@ -37,7 +37,7 @@ public class UpdateUserCommandHandler : IRequestHandler<UpdateUserCommand, Resul
         // Sin filtros, para poder reactivar una cuenta desactivada.
         var user = await _context.Users
             .IgnoreQueryFilters()
-            .Include(u => u.Person)
+            .Include(u => u.Person).ThenInclude(p => p!.Emails)
             .Include(u => u.UserRoles).ThenInclude(r => r.Role)
             .Include(u => u.UserSpecialties)
             .FirstOrDefaultAsync(u => u.Id == request.Id, cancellationToken);
@@ -51,6 +51,10 @@ public class UpdateUserCommandHandler : IRequestHandler<UpdateUserCommand, Resul
         var changesOwnAccess = !request.IsActive || user.UserRoles.All(r => r.RoleId != role.Id);
         if (request.Id == request.RequestedByUserId && changesOwnAccess)
             return Result.Failure("No puedes quitarte tu propio acceso.");
+
+        // Quien se registró con un correo ajeno conservaría su contraseña al convertirse en personal del taller.
+        if (role.Name != RoleNames.Customer && user.Person!.Emails.All(e => !e.IsVerified))
+            return Result.Failure("Esa cuenta la abrió un cliente y su correo no está confirmado. Crea una cuenta nueva para el empleado.");
 
         var phone = string.IsNullOrWhiteSpace(request.Phone) ? null : request.Phone.Trim();
         if (phone is not null && await _context.IsPhoneTakenAsync(phone, user.PersonId, cancellationToken))

@@ -53,7 +53,12 @@ public class UpdateUserCommandHandler : IRequestHandler<UpdateUserCommand, Resul
             return Result.Failure("No puedes quitarte tu propio acceso.");
 
         // Quien abrió la cuenta con un correo ajeno conservaría su contraseña al recibir más permisos.
-        if (changesRole && role.Name != RoleNames.Customer && user.Person!.Emails.All(e => !e.IsVerified))
+        var specialties = role.Name == RoleNames.Mechanic ? request.SpecialtyIds ?? [] : [];
+        var added = specialties.Except(user.UserSpecialties.Select(s => s.MechanicSpecialtyId)).ToList();
+        var becomesChief = await _context.MechanicSpecialties.AnyAsync(
+            s => added.Contains(s.Id) && s.Name == SpecialtyNames.WorkshopChief, cancellationToken);
+        var gainsAccess = becomesChief || (changesRole && role.Name != RoleNames.Customer);
+        if (gainsAccess && user.Person!.Emails.All(e => !e.IsVerified))
             return Result.Failure("El correo de esa cuenta no está confirmado. Crea una cuenta nueva para ese cargo.");
 
         var phone = string.IsNullOrWhiteSpace(request.Phone) ? null : request.Phone.Trim();
@@ -71,11 +76,10 @@ public class UpdateUserCommandHandler : IRequestHandler<UpdateUserCommand, Resul
             user.UserRoles.Add(new UserRole { RoleId = role.Id });
         }
 
-        var specialties = role.Name == RoleNames.Mechanic ? request.SpecialtyIds ?? [] : [];
         foreach (var removed in user.UserSpecialties.Where(s => !specialties.Contains(s.MechanicSpecialtyId)).ToList())
             user.UserSpecialties.Remove(removed);
-        foreach (var added in specialties.Except(user.UserSpecialties.Select(s => s.MechanicSpecialtyId)).ToList())
-            user.UserSpecialties.Add(new UserSpecialty { MechanicSpecialtyId = added });
+        foreach (var specialtyId in added)
+            user.UserSpecialties.Add(new UserSpecialty { MechanicSpecialtyId = specialtyId });
 
         await _context.SaveChangesAsync(cancellationToken);
         return Result.Success();

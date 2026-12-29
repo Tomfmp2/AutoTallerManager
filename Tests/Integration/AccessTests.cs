@@ -136,6 +136,25 @@ public class AccessTests(WorkshopApi api)
     }
 
     [Fact]
+    public async Task Un_mecanico_que_creo_recepcion_no_pasa_a_ser_jefe_de_taller()
+    {
+        var reception = (await api.NewMemberAsync(RoleNames.Receptionist)).Client;
+        var specialties = await reception.GetAsync<List<Option>>("/api/catalogos/especialidades");
+        var created = await reception.PostAsync<Created>("/api/auth/register", new
+        {
+            roleName = RoleNames.Mechanic, firstName = "A", lastName = "B", email = $"{Guid.NewGuid():N}@example.com", password = WorkshopApi.Password
+        });
+
+        var response = await api.Admin.PutAsJsonAsync($"/api/admin/usuarios/{created.Id}", new
+        {
+            firstName = "A", lastName = "B", role = RoleNames.Mechanic, isActive = true,
+            specialtyIds = new[] { specialties.Single(s => s.Nombre == SpecialtyNames.WorkshopChief).Id }
+        });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
     public async Task Cambiar_la_contrasena_pide_la_actual_y_deja_de_servir_la_vieja()
     {
         var member = await api.NewMemberAsync(RoleNames.Mechanic);

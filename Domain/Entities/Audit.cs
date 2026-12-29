@@ -4,7 +4,8 @@ namespace Domain.Entities;
 
 public class Audit : BaseEntity
 {
-    public int UserId { get; set; }
+    /// <summary>Es null cuando el cambio lo hizo el propio sistema o alguien sin sesión, como en el registro.</summary>
+    public int? UserId { get; set; }
     public int AuditActionTypeId { get; set; }
     public string AffectedEntity { get; set; } = string.Empty;
     public int AffectedRecordId { get; set; }
@@ -14,7 +15,6 @@ public class Audit : BaseEntity
     public string? NewValues { get; set; }
 
     // Navegacion
-
     public User? User { get; set; }
     public AuditActionType? AuditActionType { get; set; }
 }

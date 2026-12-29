@@ -1,61 +1,65 @@
+using Api.Errors;
+using Api.Security;
+using Application.Features.Usuarios.Commands.GoogleLogin;
 using Application.Features.Usuarios.Commands.Login;
+using Application.Features.Usuarios.Commands.Logout;
+using Application.Features.Usuarios.Commands.RefreshSession;
 using Application.Features.Usuarios.Commands.Register;
+using Application.Features.Usuarios.Commands.RegisterGoogle;
+using Application.Features.Usuarios.DTOs;
+using Domain.Constants;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Api.Controllers;
 
-[ApiController]
-[Route("api/[controller]")]
-public class AuthController : ControllerBase
+[Route("api/auth")]
+[EnableRateLimiting(RateLimits.Credentials)]
+public class AuthController(ISender sender) : ApiController(sender)
 {
-    private readonly IMediator _mediator;
-    public AuthController(IMediator mediator) => _mediator = mediator;
-
-    /// <summary>Login — devuelve JWT + RefreshToken</summary>
     [HttpPost("login")]
-    [AllowAnonymous]
-    public async Task<IActionResult> Login([FromBody] LoginCommand command)
+    public async Task<ActionResult<LoginResponseDto>> Login(LoginCommand command)
     {
-        var result = await _mediator.Send(command);
-        return result.IsSuccess ? Ok(result.Value) : Unauthorized(new { message = result.Error });
+        var result = await Sender.Send(command);
+        return result.IsSuccess ? result.Value : Unauthorized(new ApiError(result.Error));
     }
 
+    /// <summary>Cambia el token de renovación por una sesión nueva. Cada token sirve una sola vez.</summary>
+    [HttpPost("refresh")]
+    public async Task<ActionResult<LoginResponseDto>> Refresh(RefreshSessionCommand command)
+    {
+        var result = await Sender.Send(command);
+        return result.IsSuccess ? result.Value : Unauthorized(new ApiError(result.Error));
+    }
+
+    [HttpPost("logout")]
+    [Authorize]
+    public async Task<IActionResult> Logout()
+    {
+        await Sender.Send(new LogoutCommand(UserId));
+        return NoContent();
+    }
+
+    /// <summary>Devuelve la sesión si la cuenta existe o los datos de Google para completar el registro.</summary>
     [HttpPost("google")]
-    [AllowAnonymous]
-    public async Task<IActionResult> GoogleLogin([FromBody] Application.Features.Usuarios.Commands.GoogleLogin.GoogleLoginCommand command)
-    {
-        var result = await _mediator.Send(command);
-        return result.IsSuccess ? Ok(result.Value) : Unauthorized(new { message = result.Error });
-    }
+    public Task<ActionResult<GoogleLoginResult>> Google(GoogleLoginCommand command) => Send(command);
 
+    /// <summary>Un cliente crea su propia cuenta.</summary>
     [HttpPost("register-public")]
-    [AllowAnonymous]
-    public async Task<IActionResult> PublicRegister([FromBody] Application.Features.Usuarios.Commands.Register.PublicRegisterCommand command)
-    {
-        var result = await _mediator.Send(command);
-        return result.IsSuccess ? Ok(new { UserId = result.Value }) : BadRequest(new { message = result.Error });
-    }
+    public Task<IActionResult> RegisterPublic(PublicRegisterCommand command) => Create(command);
 
     [HttpPost("register-google")]
-    [AllowAnonymous]
-    public async Task<IActionResult> RegisterGoogle([FromBody] Application.Features.Usuarios.Commands.RegisterGoogle.RegisterGoogleCommand command)
-    {
-        var result = await _mediator.Send(command);
-        return result.IsSuccess ? Ok(new { UserId = result.Value }) : BadRequest(new { message = result.Error });
-    }
+    public Task<IActionResult> RegisterGoogle(RegisterGoogleCommand command) => Create(command);
 
-    /// <summary>Registro — Administrador y Recepcionista pueden crear usuarios</summary>
+    /// <summary>El personal crea la cuenta de otra persona. Recepción solo puede crear mecánicos y clientes.</summary>
     [HttpPost("register")]
-    [Authorize(Roles = "Admin,Administrador,Recepcionista")]
-    public async Task<IActionResult> Register([FromBody] RegisterCommand command)
+    [Authorize(Roles = RoleNames.FrontDesk)]
+    [DisableRateLimiting]
+    public Task<IActionResult> Register(RegisterCommand command)
     {
-        var result = await _mediator.Send(command);
-        return result.IsSuccess
-            ? Ok(new { UserId = result.Value })
-            : BadRequest(new { message = result.Error });
+        command.RequestedByAdmin = User.IsInRole(RoleNames.Admin);
+        return Create(command);
     }
-
-
 }

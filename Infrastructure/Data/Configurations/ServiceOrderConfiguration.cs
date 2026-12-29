@@ -29,6 +29,9 @@ public class ServiceOrderConfiguration : IEntityTypeConfiguration<ServiceOrder>
         builder.Property(o => o.CreatedAt).HasColumnName("FechaCreacion");
         builder.Property(o => o.LastModifiedAt).HasColumnName("FechaModificacion");
 
+        // Dos personas no pueden mover la misma orden a la vez
+        builder.Property<uint>("Version").IsRowVersion();
+
         // Relaciones
         builder.HasOne(o => o.Vehicle).WithMany(v => v.ServiceOrders).HasForeignKey(o => o.VehicleId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(o => o.ServiceType).WithMany().HasForeignKey(o => o.ServiceTypeId).OnDelete(DeleteBehavior.Restrict);

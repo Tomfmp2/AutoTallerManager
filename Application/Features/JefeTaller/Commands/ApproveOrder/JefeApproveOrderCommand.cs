@@ -1,5 +1,6 @@
 using Application.Abstractions;
 using Application.Common;
+using Domain.Constants;
 using Domain.Entities;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -13,11 +14,12 @@ public class OrderPartDto
     public int Quantity { get; set; }
 }
 
-public class JefeApproveOrderCommand : IRequest<Result<bool>>
+/// <summary>El jefe de taller deja listo el diagnóstico: horas, repuestos y mecánico que hará el trabajo.</summary>
+public class JefeApproveOrderCommand : IRequest<Result>
 {
     [JsonIgnore]
     public int JefeTallerId { get; set; }
-    
+    [JsonIgnore]
     public int ServiceOrderId { get; set; }
     public int AssignedMechanicId { get; set; }
     public int EstimatedDurationHours { get; set; }
@@ -25,7 +27,7 @@ public class JefeApproveOrderCommand : IRequest<Result<bool>>
     public List<OrderPartDto> RequiredParts { get; set; } = new();
 }
 
-public class JefeApproveOrderCommandHandler : IRequestHandler<JefeApproveOrderCommand, Result<bool>>
+public class JefeApproveOrderCommandHandler : IRequestHandler<JefeApproveOrderCommand, Result>
 {
     private readonly IApplicationDbContext _context;
 
@@ -34,97 +36,64 @@ public class JefeApproveOrderCommandHandler : IRequestHandler<JefeApproveOrderCo
         _context = context;
     }
 
-    public async Task<Result<bool>> Handle(JefeApproveOrderCommand request, CancellationToken cancellationToken)
+    public async Task<Result> Handle(JefeApproveOrderCommand request, CancellationToken cancellationToken)
     {
         var order = await _context.ServiceOrders
             .Include(o => o.OrderStatus)
+            .Include(o => o.Vehicle)
+            .Include(o => o.ServiceOrderParts)
             .FirstOrDefaultAsync(o => o.Id == request.ServiceOrderId, cancellationToken);
+        if (order is null)
+            return Result.NotFound("Orden no encontrada.");
 
-        if (order == null) return Result<bool>.Failure("Orden no encontrada.");
-        if (order.OrderStatus?.Name != "Pendiente" && order.OrderStatus?.Name != "EnRevision" && order.OrderStatus?.Name != "EsperandoAprobacion") return Result<bool>.Failure("La orden no esta en estado Pendiente o EnRevision.");
+        if (!await _context.IsActiveMechanicAsync(request.AssignedMechanicId, cancellationToken))
+            return Result.Failure("El mecánico elegido no existe o no está activo.");
 
-        var mechanic = await _context.Users
-            .Include(u => u.UserRoles)
-                .ThenInclude(ur => ur.Role)
-            .FirstOrDefaultAsync(u => u.Id == request.AssignedMechanicId && u.IsActive, cancellationToken);
+        var moved = await _context.MoveToAsync(order, OrderStatusNames.Diagnosed, cancellationToken);
+        if (moved.IsFailure)
+            return moved;
 
-        if (mechanic == null || !mechanic.UserRoles.Any(ur => ur.Role.Name == "Mecanico"))
-            return Result<bool>.Failure("Mecánico no válido.");
+        var parts = await PriceParts(request.RequiredParts, cancellationToken);
+        if (parts.IsFailure)
+            return parts;
 
-        var newStatus = await _context.OrderStatuses
-            .FirstOrDefaultAsync(os => os.Name == "DiagnosticoCompletado", cancellationToken);
+        // Una cotización rechazada vuelve a pasar por aquí: los repuestos anteriores se reemplazan.
+        order.ServiceOrderParts.Clear();
+        foreach (var part in parts.Value)
+            order.ServiceOrderParts.Add(part);
 
-        if (newStatus == null) return Result<bool>.Failure("Estado 'DiagnosticoCompletado' no encontrado en el sistema.");
-
-        // Asignar mecánico a la orden y actualizar estado
         order.MechanicId = request.AssignedMechanicId;
-        order.OrderStatusId = newStatus.Id;
-        order.LastModifiedAt = DateTime.UtcNow;
-
-        _context.ServiceOrders.Update(order);
-
-        // Crear reporte de diagnóstico
-        var reportText = string.IsNullOrWhiteSpace(request.DiagnosticNotes)
-            ? $"Diagnóstico por Jefe de Taller. Tiempo estimado: {request.EstimatedDurationHours}h."
-            : request.DiagnosticNotes;
-
-        var diagnosticReport = new ServiceOrderReport
+        order.WorkPerformed = request.DiagnosticNotes;
+        _context.ServiceOrderReports.Add(new ServiceOrderReport
         {
             ServiceOrderId = order.Id,
-            CreatedAt = DateTime.UtcNow,
             MechanicId = request.JefeTallerId,
-            ReportText = reportText,
+            ReportText = request.DiagnosticNotes,
             EstimatedHours = request.EstimatedDurationHours,
             IsDiagnostic = true
-        };
-        _context.ServiceOrderReports.Add(diagnosticReport);
+        });
 
-        // Guardar también en WorkPerformed de la orden para fácil acceso
-        order.WorkPerformed = reportText;
-
-        // Agregar repuestos a la orden
-        foreach (var partDto in request.RequiredParts)
-        {
-            var part = await _context.Parts.FirstOrDefaultAsync(p => p.Id == partDto.PartId, cancellationToken);
-            if (part != null)
-            {
-                _context.ServiceOrderParts.Add(new ServiceOrderPart
-                {
-                    ServiceOrderId = order.Id,
-                    PartId = part.Id,
-                    Quantity = partDto.Quantity,
-                    AppliedUnitPrice = part.UnitPrice
-                });
-            }
-        }
-
-        // Notificar al cliente
-        var vehicle = await _context.Vehicles
-            .Include(v => v.OwnerHistories)
-            .FirstOrDefaultAsync(v => v.Id == order.VehicleId, cancellationToken);
-
-        var currentOwner = vehicle?.OwnerHistories.FirstOrDefault(h => h.EndDate == null);
-        if (currentOwner != null)
-        {
-            var customer = await _context.Customers.FindAsync(currentOwner.CustomerId);
-            if (customer != null)
-            {
-                var clientUser = await _context.Users.FirstOrDefaultAsync(u => u.PersonId == customer.PersonId, cancellationToken);
-                if (clientUser != null)
-                {
-                    _context.Notifications.Add(new Domain.Entities.Notification
-                    {
-                        UserId = clientUser.Id,
-                        Title = "Revisión Completada",
-                        Message = $"El diagnóstico de tu vehículo {vehicle!.LicensePlate ?? vehicle.VIN} ha concluido. Se ha generado la cotización.",
-                        IsRead = false,
-                        CreatedAt = DateTime.UtcNow
-                    });
-                }
-            }
-        }
-
+        await _context.NotifyOwnerAsync(order, "Diagnóstico listo",
+            $"Terminamos de revisar tu vehículo {order.Vehicle!.DisplayName()}. En breve recibirás la cotización.", cancellationToken);
         await _context.SaveChangesAsync(cancellationToken);
-        return Result<bool>.Success(true);
+        return Result.Success();
+    }
+
+    private async Task<Result<List<ServiceOrderPart>>> PriceParts(
+        List<OrderPartDto> required, CancellationToken cancellationToken)
+    {
+        var quantities = required.GroupBy(p => p.PartId).ToDictionary(g => g.Key, g => g.Sum(p => p.Quantity));
+        var parts = await _context.Parts.Where(p => quantities.Keys.Contains(p.Id)).ToListAsync(cancellationToken);
+        if (parts.Count != quantities.Count)
+            return Result<List<ServiceOrderPart>>.Failure("Uno de los repuestos elegidos ya no está en el inventario.");
+
+        var missing = parts.FirstOrDefault(p => p.Stock < quantities[p.Id]);
+        if (missing is not null)
+            return Result<List<ServiceOrderPart>>.Failure(
+                $"No alcanza «{missing.Description}»: se necesitan {quantities[missing.Id]} y quedan {missing.Stock}.");
+
+        return parts
+            .Select(p => new ServiceOrderPart { PartId = p.Id, Quantity = quantities[p.Id], AppliedUnitPrice = p.UnitPrice })
+            .ToList();
     }
 }

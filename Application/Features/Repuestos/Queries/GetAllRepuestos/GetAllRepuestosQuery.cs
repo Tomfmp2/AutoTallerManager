@@ -4,9 +4,9 @@ using MediatR;
 
 namespace Application.Features.Repuestos.Queries.GetAllRepuestos;
 
-public class GetAllRepuestosQuery : IRequest<Result<PagedResult<RepuestoDto>>>
+public class GetAllRepuestosQuery : PagedQuery, IRequest<Result<PagedResult<RepuestoDto>>>
 {
-    public int PageNumber { get; set; } = 1;
-    public int PageSize   { get; set; } = 10;
+    /// <summary>Código, descripción o marca.</summary>
     public string? Search { get; set; }
+    public bool SoloBajoMinimo { get; set; }
 }

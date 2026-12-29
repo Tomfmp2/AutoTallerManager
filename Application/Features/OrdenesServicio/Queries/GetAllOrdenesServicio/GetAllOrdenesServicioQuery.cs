@@ -4,9 +4,11 @@ using MediatR;
 
 namespace Application.Features.OrdenesServicio.Queries.GetAllOrdenesServicio;
 
-public class GetAllOrdenesServicioQuery : IRequest<Result<PagedResult<OrdenServicioDto>>>
+public class GetAllOrdenesServicioQuery : PagedQuery, IRequest<Result<PagedResult<OrdenServicioDto>>>
 {
-    public int PageNumber { get; set; } = 1;
-    public int PageSize   { get; set; } = 10;
-    public int? EstadoId  { get; set; }
+    /// <summary>Estados que interesan. Vacío: todos.</summary>
+    public string[] Estados { get; set; } = [];
+    public int? MecanicoId { get; set; }
+    /// <summary>Placa o dueño.</summary>
+    public string? Search { get; set; }
 }

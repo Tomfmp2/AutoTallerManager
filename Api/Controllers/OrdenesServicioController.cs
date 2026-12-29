@@ -1,91 +1,57 @@
-using Application.Features.OrdenesServicio.Commands.CreateOrdenServicio;
-using Application.Features.OrdenesServicio.Commands.UpdateOrdenServicio;
-using Application.Features.OrdenesServicio.Queries.GetAllOrdenesServicio;
-using Application.Features.OrdenesServicio.Queries.GetOrdenServicioById;
-using Application.Features.MechanicActions.Commands.RequestMoreTime;
-using Application.Features.MechanicActions.Commands.MarkNoShow;
-using Application.Features.MechanicActions.Commands.CompleteOrder;
+using Application.Common;
 using Application.Features.Admin.Appointments.Commands;
+using Application.Features.MechanicActions.Commands.MarkNoShow;
+using Application.Features.OrdenesServicio.Commands.CreateOrdenServicio;
+using Application.Features.OrdenesServicio.DTOs;
+using Application.Features.OrdenesServicio.Queries.GetAllOrdenesServicio;
+using Application.Features.OrdenesServicio.Queries.GetOrderReports;
+using Application.Features.OrdenesServicio.Queries.GetOrdenServicioById;
+using Application.Features.Recepcion.Commands.DeliverVehicle;
+using Application.Features.Recepcion.Commands.GenerateInvoice;
+using Domain.Constants;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Api.Controllers;
 
-[ApiController]
-[Route("api/[controller]")]
-[Authorize]
-public class OrdenesServicioController : ControllerBase
+[Route("api/ordenes")]
+[Authorize(Roles = RoleNames.Staff)]
+public class OrdenesServicioController(ISender sender) : ApiController(sender)
 {
-    private readonly IMediator _mediator;
-    public OrdenesServicioController(IMediator mediator) => _mediator = mediator;
-
     [HttpGet]
-    public async Task<IActionResult> GetAll([FromQuery] GetAllOrdenesServicioQuery query)
-    {
-        var result = await _mediator.Send(query);
-        return result.IsSuccess ? Ok(result.Value) : BadRequest(result.Error);
-    }
+    public Task<ActionResult<PagedResult<OrdenServicioDto>>> GetAll([FromQuery] GetAllOrdenesServicioQuery query) => Send(query);
 
     [HttpGet("{id:int}")]
-    public async Task<IActionResult> GetById(int id)
-    {
-        var result = await _mediator.Send(new GetOrdenServicioByIdQuery { Id = id });
-        return result.IsSuccess ? Ok(result.Value) : NotFound(result.Error);
-    }
+    public Task<ActionResult<OrdenServicioDto>> GetById(int id) => Send(new GetOrdenServicioByIdQuery { Id = id });
 
+    /// <summary>Diagnósticos y avances de la orden, del más antiguo al más reciente.</summary>
+    [HttpGet("{id:int}/informes")]
+    public Task<ActionResult<List<ServiceOrderReportDto>>> GetReports(int id) => Send(new GetOrderReportsQuery(id, CustomerUserId: null));
+
+    /// <summary>Recepción agenda una cita a nombre de un cliente.</summary>
     [HttpPost]
-    [Authorize(Roles = "Administrador,Recepcionista")]
-    public async Task<IActionResult> Create([FromBody] CreateOrdenServicioCommand command)
+    [Authorize(Roles = RoleNames.FrontDesk)]
+    public Task<IActionResult> Create(CreateOrdenServicioCommand command)
     {
-        var result = await _mediator.Send(command);
-        return result.IsSuccess
-            ? CreatedAtAction(nameof(GetById), new { id = result.Value }, result.Value)
-            : BadRequest(result.Error);
+        command.ReceptionistId = UserId;
+        return base.Create(command);
     }
 
-    [HttpPut("{id:int}")]
-    [Authorize(Roles = "Administrador,Mecanico,Recepcionista")]
-    public async Task<IActionResult> Update(int id, [FromBody] UpdateOrdenServicioCommand command)
-    {
-        command.Id = id;
-        var result = await _mediator.Send(command);
-        return result.IsSuccess ? NoContent() : BadRequest(result.Error);
-    }
+    /// <summary>Arma la factura con el diagnóstico y se la envía al cliente para que la apruebe.</summary>
+    [HttpPost("{id:int}/factura")]
+    [Authorize(Roles = RoleNames.FrontDesk)]
+    public Task<IActionResult> GenerateInvoice(int id) => base.Create(new GenerateInvoiceCommand(id));
 
-    [HttpPost("{id:int}/request-time")]
-    [Authorize(Roles = "Mecanico,Administrador")]
-    public async Task<IActionResult> RequestMoreTime(int id, [FromBody] RequestMoreTimeCommand command)
-    {
-        command.OrderId = id;
-        var result = await _mediator.Send(command);
-        return result.IsSuccess ? Ok() : BadRequest(new { message = result.Error });
-    }
+    [HttpPost("{id:int}/entregar")]
+    [Authorize(Roles = RoleNames.FrontDesk)]
+    public Task<IActionResult> Deliver(int id) => Send(new DeliverVehicleCommand(id));
 
-    [HttpPost("{id:int}/no-show")]
-    [Authorize(Roles = "Mecanico,Administrador")]
-    public async Task<IActionResult> MarkNoShow(int id)
-    {
-        var command = new MarkNoShowCommand { OrderId = id };
-        var result = await _mediator.Send(command);
-        return result.IsSuccess ? Ok() : BadRequest(new { message = result.Error });
-    }
+    [HttpPost("{id:int}/cancelar")]
+    [Authorize(Roles = RoleNames.FrontDesk)]
+    public Task<IActionResult> Cancel(int id) => Send(new CancelAppointmentCommand(id));
 
-    [HttpPost("{id:int}/complete")]
-    [Authorize(Roles = "Mecanico,Administrador")]
-    public async Task<IActionResult> CompleteOrder(int id)
-    {
-        var command = new CompleteOrderCommand { OrderId = id };
-        var result = await _mediator.Send(command);
-        return result.IsSuccess ? Ok() : BadRequest(new { message = result.Error });
-    }
-
-    [HttpDelete("{id:int}/cancel")]
-    [Authorize(Roles = "Admin,Administrador")]
-    public async Task<IActionResult> CancelAppointment(int id)
-    {
-        var command = new CancelAppointmentCommand { OrderId = id };
-        var result = await _mediator.Send(command);
-        return result.IsSuccess ? Ok() : BadRequest(new { message = result.Error });
-    }
+    /// <summary>El cliente no llegó a la cita.</summary>
+    [HttpPost("{id:int}/no-asistio")]
+    public Task<IActionResult> NoShow(int id) => Send(new MarkNoShowCommand(id));
 }

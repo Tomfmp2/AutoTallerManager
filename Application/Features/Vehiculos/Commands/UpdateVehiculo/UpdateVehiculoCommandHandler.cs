@@ -16,16 +16,17 @@ public class UpdateVehiculoCommandHandler : IRequestHandler<UpdateVehiculoComman
 
     public async Task<Result> Handle(UpdateVehiculoCommand request, CancellationToken cancellationToken)
     {
-        var vehicle = await _db.Vehicles
-            .FirstOrDefaultAsync(v => v.Id == request.Id && v.IsActive, cancellationToken);
-
+        var vehicle = await _db.Vehicles.FirstOrDefaultAsync(v => v.Id == request.Id, cancellationToken);
         if (vehicle is null)
-            return Result.Failure($"No se encontró el vehículo con ID {request.Id}.");
+            return Result.NotFound("Vehículo no encontrado.");
 
-        vehicle.LicensePlate = request.Placa;
-        vehicle.Mileage      = request.Kilometraje;
-        vehicle.Notes        = request.Notas;
+        var plate = VehicleRegistration.Normalize(request.Placa);
+        if (await _db.IsPlateTakenAsync(plate, vehicle.Id, cancellationToken))
+            return Result.Failure($"La placa {plate} ya está registrada.");
 
+        vehicle.LicensePlate = plate;
+        vehicle.Mileage = request.Kilometraje;
+        vehicle.Notes = request.Notas;
         await _db.SaveChangesAsync(cancellationToken);
         return Result.Success();
     }

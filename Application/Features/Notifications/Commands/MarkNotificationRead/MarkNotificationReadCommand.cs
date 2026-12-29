@@ -6,7 +6,7 @@ using System.Text.Json.Serialization;
 
 namespace Application.Features.Notifications.Commands.MarkNotificationRead;
 
-public class MarkNotificationReadCommand : IRequest<Result<bool>>
+public class MarkNotificationReadCommand : IRequest<Result>
 {
     [JsonIgnore]
     public int UserId { get; set; }
@@ -14,7 +14,7 @@ public class MarkNotificationReadCommand : IRequest<Result<bool>>
     public int NotificationId { get; set; }
 }
 
-public class MarkNotificationReadCommandHandler : IRequestHandler<MarkNotificationReadCommand, Result<bool>>
+public class MarkNotificationReadCommandHandler : IRequestHandler<MarkNotificationReadCommand, Result>
 {
     private readonly IApplicationDbContext _context;
 
@@ -23,16 +23,16 @@ public class MarkNotificationReadCommandHandler : IRequestHandler<MarkNotificati
         _context = context;
     }
 
-    public async Task<Result<bool>> Handle(MarkNotificationReadCommand request, CancellationToken cancellationToken)
+    public async Task<Result> Handle(MarkNotificationReadCommand request, CancellationToken cancellationToken)
     {
         var notification = await _context.Notifications
             .FirstOrDefaultAsync(n => n.Id == request.NotificationId && n.UserId == request.UserId, cancellationToken);
 
-        if (notification == null) return Result<bool>.Failure("Notificación no encontrada.");
+        if (notification == null) return Result.NotFound("Notificación no encontrada.");
 
         notification.IsRead = true;
         await _context.SaveChangesAsync(cancellationToken);
 
-        return Result<bool>.Success(true);
+        return Result.Success();
     }
 }

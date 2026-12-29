@@ -13,11 +13,11 @@ public class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
         builder.Property(i => i.Id).HasColumnName("IdFactura");
 
         builder.Property(i => i.ServiceOrderId).HasColumnName("IdOrdenServicio").IsRequired();
-        builder.Property(i => i.PaymentMethodId).HasColumnName("IdMetodoPago").IsRequired();
+        builder.Property(i => i.PaymentMethodId).HasColumnName("IdMetodoPago");
 
         builder.Property(i => i.InvoiceNumber).HasColumnName("NumeroFactura").HasMaxLength(50).IsRequired();
         builder.Property(i => i.InvoiceDate).HasColumnName("FechaEmision").IsRequired();
-        builder.Property(i => i.PaymentStatus).HasColumnName("EstadoPago").HasMaxLength(50).HasDefaultValue("Pendiente");
+        builder.Property(i => i.PaymentStatus).HasColumnName("EstadoPago").HasMaxLength(50).IsRequired();
 
         builder.Property(i => i.LaborCost).HasColumnName("CostoManoObra").HasPrecision(12, 2).HasDefaultValue(0m);
         builder.Property(i => i.Subtotal).HasColumnName("Subtotal").HasPrecision(12, 2).IsRequired();

@@ -13,7 +13,7 @@ public class PartCategoryConfiguration : IEntityTypeConfiguration<PartCategory>
         builder.Property(p => p.Id).HasColumnName("IdCategoriaRepuesto");
 
         builder.Property(p => p.Name).HasColumnName("Nombre").HasMaxLength(80).IsRequired();
-        builder.Property(p => p.Name).HasColumnName("Activo").HasDefaultValue(true);
+        builder.Property(p => p.IsActive).HasColumnName("Activo").HasDefaultValue(true);
 
         builder.HasIndex(p => p.Name).IsUnique();
         builder.HasQueryFilter(p => p.IsActive);

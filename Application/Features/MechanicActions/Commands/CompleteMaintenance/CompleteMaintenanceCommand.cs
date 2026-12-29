@@ -1,19 +1,22 @@
 using Application.Abstractions;
 using Application.Common;
+using Domain.Constants;
 using Domain.Entities;
 using MediatR;
-using Microsoft.EntityFrameworkCore;
+using System.Text.Json.Serialization;
 
 namespace Application.Features.MechanicActions.Commands.CompleteMaintenance;
 
-public class CompleteMaintenanceCommand : IRequest<Result<int>>
+public class CompleteMaintenanceCommand : IRequest<Result>
 {
-    public int ServiceOrderId { get; set; }
+    [JsonIgnore]
     public int MechanicId { get; set; }
+    [JsonIgnore]
+    public int ServiceOrderId { get; set; }
     public string FinalReport { get; set; } = string.Empty;
 }
 
-public class CompleteMaintenanceCommandHandler : IRequestHandler<CompleteMaintenanceCommand, Result<int>>
+public class CompleteMaintenanceCommandHandler : IRequestHandler<CompleteMaintenanceCommand, Result>
 {
     private readonly IApplicationDbContext _context;
 
@@ -22,50 +25,34 @@ public class CompleteMaintenanceCommandHandler : IRequestHandler<CompleteMainten
         _context = context;
     }
 
-    public async Task<Result<int>> Handle(CompleteMaintenanceCommand request, CancellationToken cancellationToken)
+    public async Task<Result> Handle(CompleteMaintenanceCommand request, CancellationToken cancellationToken)
     {
-        var order = await _context.ServiceOrders
-            .Include(o => o.OrderStatus)
-            .FirstOrDefaultAsync(o => o.Id == request.ServiceOrderId && o.MechanicId == request.MechanicId, cancellationToken);
+        if (string.IsNullOrWhiteSpace(request.FinalReport))
+            return Result.Failure("Escribe qué se le hizo al vehículo.");
 
-        if (order == null)
-            return Result<int>.Failure("Orden de servicio no encontrada o no está asignada a este mecánico.");
+        var found = await _context.FindStartedOrderAsync(request.ServiceOrderId, request.MechanicId, cancellationToken);
+        if (found.IsFailure)
+            return found;
 
-        if (order.OrderStatus?.Name != "EnProceso")
-            return Result<int>.Failure("La orden no está en proceso, no se puede finalizar.");
+        var order = found.Value;
+        var moved = await _context.MoveToAsync(order, OrderStatusNames.Completed, cancellationToken);
+        if (moved.IsFailure)
+            return moved;
 
-        var status = await _context.OrderStatuses.FirstOrDefaultAsync(s => s.Name == "Completada", cancellationToken);
-        if (status != null)
+        order.WorkPerformed = request.FinalReport.Trim();
+        _context.ServiceOrderReports.Add(new ServiceOrderReport
         {
-            order.OrderStatusId = status.Id;
-        }
-
-        var report = new ServiceOrderReport
-        {
-            ServiceOrderId = request.ServiceOrderId,
+            ServiceOrderId = order.Id,
             MechanicId = request.MechanicId,
-            ReportText = "Mantenimiento finalizado: " + request.FinalReport,
-            IsDiagnostic = false
-        };
-        _context.ServiceOrderReports.Add(report);
+            ReportText = $"Trabajo terminado: {order.WorkPerformed}"
+        });
 
-        // Notificar a Recepción
-        // Por simplicidad, agregamos una notificacion a todos los recepcionistas activos,
-        // o si guardamos el ReceptionistId en ServiceOrder, le notificamos a ese.
-        // Dado que ServiceOrder tiene ReceptionistId, notificamos a ese si existe.
-        if (order.ReceptionistId.HasValue)
-        {
-            _context.Notifications.Add(new Notification
-            {
-                UserId = order.ReceptionistId.Value,
-                Title = "Mantenimiento Completado",
-                Message = $"El mecánico ha terminado el mantenimiento de la orden #{order.Id}.",
-                IsRead = false
-            });
-        }
-
+        var vehicle = order.Vehicle!.DisplayName();
+        if (order.ReceptionistId is { } receptionistId)
+            _context.Notify(receptionistId, "Mantenimiento terminado", $"El vehículo {vehicle} está listo para entregar (orden #{order.Id}).");
+        await _context.NotifyOwnerAsync(order, "Tu vehículo está listo",
+            $"Terminamos el trabajo del vehículo {vehicle}. Ya puedes pasar a recogerlo.", cancellationToken);
         await _context.SaveChangesAsync(cancellationToken);
-
-        return Result<int>.Success(order.Id);
+        return Result.Success();
     }
 }

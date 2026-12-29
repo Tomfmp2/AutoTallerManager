@@ -7,7 +7,7 @@ public class Vehicle : BaseEntity
     public int ModelId { get; set; }
     public int ColorId { get; set; }
     public string? LicensePlate { get; set; }
-    public string VIN { get; set; } = string.Empty;
+    public string? VIN { get; set; }
     public int Year { get; set; }
     public int Mileage { get; set; } = 0;
     public string? FuelType { get; set; }       // Gasolina, Diésel, Eléctrico, Híbrido

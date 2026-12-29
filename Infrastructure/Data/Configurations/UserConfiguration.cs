@@ -14,7 +14,7 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
 
         builder.Property(u => u.PersonId).HasColumnName("IdPersona").IsRequired();
 
-        builder.Property(u => u.PasswordHash).HasColumnName("ContraseñaHash").HasMaxLength(255).IsRequired();
+        builder.Property(u => u.PasswordHash).HasColumnName("ContraseÃ±aHash").HasMaxLength(255).IsRequired();
         builder.Property(u => u.RefreshToken).HasColumnName("RefreshToken").HasMaxLength(255);
         builder.Property(u => u.RefreshTokenExpiryTime).HasColumnName("FechaExpiracionRefreshToken");
         builder.Property(u => u.LastLoginDate).HasColumnName("FechaUltimoLogin");

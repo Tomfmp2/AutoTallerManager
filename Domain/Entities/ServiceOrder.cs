@@ -27,4 +27,8 @@ public class ServiceOrder : BaseEntity
     public OrderStatus? OrderStatus { get; set; }
     public ICollection<ServiceOrderPart> ServiceOrderParts { get; set; } = new List<ServiceOrderPart>();
     public Invoice? Invoice { get; set; }
+
+    /// <summary>Suma una nota a las observaciones sin borrar lo que escribió el cliente.</summary>
+    public void AddObservation(string note) =>
+        Observations = string.IsNullOrWhiteSpace(Observations) ? note : $"{Observations}\n{note}";
 }

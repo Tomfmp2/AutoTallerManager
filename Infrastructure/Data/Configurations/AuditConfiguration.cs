@@ -12,7 +12,7 @@ public class AuditConfiguration : IEntityTypeConfiguration<Audit>
         builder.HasKey(a => a.Id);
         builder.Property(a => a.Id).HasColumnName("IdAuditoria");
 
-        builder.Property(a => a.UserId).HasColumnName("IdUsuario").IsRequired();
+        builder.Property(a => a.UserId).HasColumnName("IdUsuario");
         builder.Property(a => a.AuditActionTypeId).HasColumnName("IdTipoAccionAuditoria").IsRequired();
 
         builder.Property(a => a.AffectedEntity).HasColumnName("EntidadAfectada").HasMaxLength(100).IsRequired();
@@ -21,8 +21,11 @@ public class AuditConfiguration : IEntityTypeConfiguration<Audit>
         builder.Property(a => a.Timestamp).HasColumnName("FechaHora");
         builder.Property(a => a.Description).HasColumnName("Descripcion").HasMaxLength(500);
 
-        builder.Property(a => a.PreviousValues).HasColumnName("ValoresAnteriores").HasColumnType("JSONB"); // Perfecto para Postgres
-        builder.Property(a => a.NewValues).HasColumnName("ValoresNuevos").HasColumnType("JSONB"); // Perfecto para Postgres
+        builder.Property(a => a.PreviousValues).HasColumnName("ValoresAnteriores").HasColumnType("JSONB");
+        builder.Property(a => a.NewValues).HasColumnName("ValoresNuevos").HasColumnType("JSONB");
+
+        // Para consultar el historial de un registro concreto
+        builder.HasIndex(a => new { a.AffectedEntity, a.AffectedRecordId });
 
         // Relaciones
         builder.HasOne(a => a.User).WithMany().HasForeignKey(a => a.UserId).OnDelete(DeleteBehavior.Restrict);

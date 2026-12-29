@@ -2,10 +2,6 @@ using Application.Abstractions;
 using Application.Common;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Application.Features.Admin.Users.Queries;
 
@@ -16,11 +12,13 @@ public class UserAdminDto
     public string Role { get; set; } = string.Empty;
     public string FirstName { get; set; } = string.Empty;
     public string LastName { get; set; } = string.Empty;
-    public string Phone { get; set; } = string.Empty;
+    public string? Phone { get; set; }
     public bool IsActive { get; set; }
-    public List<int>? SpecialtyIds { get; set; }
+    public DateTime? LastLoginDate { get; set; }
+    public List<int> SpecialtyIds { get; set; } = new();
 }
 
+/// <summary>Todas las cuentas, también las desactivadas.</summary>
 public class GetAllUsersQuery : IRequest<Result<List<UserAdminDto>>>
 {
     public string? SearchTerm { get; set; }
@@ -38,43 +36,32 @@ public class GetAllUsersQueryHandler : IRequestHandler<GetAllUsersQuery, Result<
     public async Task<Result<List<UserAdminDto>>> Handle(GetAllUsersQuery request, CancellationToken cancellationToken)
     {
         var query = _context.Users
-            .Include(u => u.Person)
-                .ThenInclude(p => p.Emails)
-                    .ThenInclude(e => e.EmailDomain)
-            .Include(u => u.UserRoles)
-                .ThenInclude(ur => ur.Role)
+            .IgnoreQueryFilters()
+            .Include(u => u.Person).ThenInclude(p => p!.Emails).ThenInclude(e => e.EmailDomain)
+            .Include(u => u.UserRoles).ThenInclude(r => r.Role)
             .Include(u => u.UserSpecialties)
-            .AsQueryable();
+            .AsNoTracking();
 
         if (!string.IsNullOrWhiteSpace(request.SearchTerm))
         {
-            var term = request.SearchTerm.ToLower();
-            query = query.Where(u => 
-                (u.Person != null && u.Person.Emails.Any(e => (e.EmailUser + "@" + e.EmailDomain.Domain).ToLower().Contains(term))) || 
-                u.Id.ToString() == term ||
-                (u.Person != null && (u.Person.FirstName.ToLower().Contains(term) || u.Person.LastName.ToLower().Contains(term)))
-            );
+            var term = request.SearchTerm.Trim().ToLower();
+            query = query.Where(u =>
+                (u.Person!.FirstName + " " + u.Person.LastName).ToLower().Contains(term) ||
+                u.Person.Emails.Any(e => (e.EmailUser + "@" + e.EmailDomain!.Domain).ToLower().Contains(term)));
         }
 
-        var users = await query.ToListAsync(cancellationToken);
-        
-        var dtoList = users.Select(u => {
-            var firstEmail = u.Person?.Emails?.FirstOrDefault();
-            var emailStr = firstEmail != null ? $"{firstEmail.EmailUser}@{firstEmail.EmailDomain?.Domain}" : "";
-            
-            return new UserAdminDto
-            {
-                Id = u.Id,
-                Email = emailStr,
-                IsActive = u.IsActive,
-                Role = u.UserRoles.FirstOrDefault()?.Role?.Name ?? "",
-                FirstName = u.Person != null ? u.Person.FirstName : "",
-                LastName = u.Person != null ? u.Person.LastName : "",
-                Phone = u.Person != null ? u.Person.Phone ?? "" : "",
-                SpecialtyIds = u.UserSpecialties?.Select(us => us.MechanicSpecialtyId).ToList() ?? new List<int>()
-            };
+        var users = await query.OrderBy(u => u.Id).ToListAsync(cancellationToken);
+        return users.Select(u => new UserAdminDto
+        {
+            Id = u.Id,
+            Email = u.Person.PrimaryEmail() ?? string.Empty,
+            Role = u.UserRoles.FirstOrDefault()?.Role?.Name ?? string.Empty,
+            FirstName = u.Person!.FirstName,
+            LastName = u.Person.LastName,
+            Phone = u.Person.Phone,
+            IsActive = u.IsActive,
+            LastLoginDate = u.LastLoginDate,
+            SpecialtyIds = u.UserSpecialties.Select(s => s.MechanicSpecialtyId).ToList()
         }).ToList();
-
-        return Result<List<UserAdminDto>>.Success(dtoList);
     }
 }

@@ -1,26 +1,29 @@
 using Application.Abstractions;
 using Application.Common;
+using Application.Features.Usuarios;
+using Domain.Constants;
 using Domain.Entities;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
+using System.Text.Json.Serialization;
 
 namespace Application.Features.Admin.Users.Commands;
 
-public class UpdateUserCommand : IRequest<Result<bool>>
+public class UpdateUserCommand : IRequest<Result>
 {
+    [JsonIgnore]
     public int Id { get; set; }
+    [JsonIgnore]
+    public int RequestedByUserId { get; set; }
     public string FirstName { get; set; } = string.Empty;
     public string LastName { get; set; } = string.Empty;
     public string Role { get; set; } = string.Empty;
     public bool IsActive { get; set; }
     public string? Phone { get; set; }
-    public System.Collections.Generic.List<int>? SpecialtyIds { get; set; }
+    public List<int>? SpecialtyIds { get; set; }
 }
 
-public class UpdateUserCommandHandler : IRequestHandler<UpdateUserCommand, Result<bool>>
+public class UpdateUserCommandHandler : IRequestHandler<UpdateUserCommand, Result>
 {
     private readonly IApplicationDbContext _context;
 
@@ -29,72 +32,48 @@ public class UpdateUserCommandHandler : IRequestHandler<UpdateUserCommand, Resul
         _context = context;
     }
 
-    public async Task<Result<bool>> Handle(UpdateUserCommand request, CancellationToken cancellationToken)
+    public async Task<Result> Handle(UpdateUserCommand request, CancellationToken cancellationToken)
     {
+        // Sin filtros, para poder reactivar una cuenta desactivada.
         var user = await _context.Users
+            .IgnoreQueryFilters()
             .Include(u => u.Person)
-            .Include(u => u.UserRoles)
+            .Include(u => u.UserRoles).ThenInclude(r => r.Role)
             .Include(u => u.UserSpecialties)
             .FirstOrDefaultAsync(u => u.Id == request.Id, cancellationToken);
+        if (user is null)
+            return Result.NotFound("Usuario no encontrado.");
 
-        if (user == null) return Result<bool>.Failure("Usuario no encontrado.");
+        var role = await _context.Roles.FirstOrDefaultAsync(r => r.Name == request.Role, cancellationToken);
+        if (role is null)
+            return Result.Failure("El rol no existe.");
 
-        // Check Phone Uniqueness (excluding the current user's person record)
-        if (!string.IsNullOrWhiteSpace(request.Phone) && user.Person != null)
-        {
-            var phoneExists = await _context.Persons.IgnoreQueryFilters()
-                .AnyAsync(p => p.Phone == request.Phone && p.Id != user.Person.Id, cancellationToken);
-            if (phoneExists)
-                return Result<bool>.Failure("telefono ya registrado");
-        }
+        var changesOwnAccess = !request.IsActive || user.UserRoles.All(r => r.RoleId != role.Id);
+        if (request.Id == request.RequestedByUserId && changesOwnAccess)
+            return Result.Failure("No puedes quitarte tu propio acceso.");
 
+        var phone = string.IsNullOrWhiteSpace(request.Phone) ? null : request.Phone.Trim();
+        if (phone is not null && await _context.IsPhoneTakenAsync(phone, user.PersonId, cancellationToken))
+            return Result.Failure("Ese teléfono ya está registrado.");
+
+        user.Person!.FirstName = request.FirstName.Trim();
+        user.Person.LastName = request.LastName.Trim();
+        user.Person.Phone = phone;
         user.IsActive = request.IsActive;
 
-        if (user.Person != null)
+        if (user.UserRoles.All(r => r.RoleId != role.Id))
         {
-            user.Person.FirstName = request.FirstName;
-            user.Person.LastName = request.LastName;
-            user.Person.Phone = request.Phone;
+            user.UserRoles.Clear();
+            user.UserRoles.Add(new UserRole { RoleId = role.Id });
         }
 
-        // Update Role
-        var newRole = await _context.Roles.FirstOrDefaultAsync(r => r.Name == request.Role, cancellationToken);
-        if (newRole != null)
-        {
-            var userRole = user.UserRoles.FirstOrDefault();
-            if (userRole != null)
-            {
-                _context.UserRoles.Remove(userRole);
-            }
-            
-            _context.UserRoles.Add(new UserRole
-            {
-                UserId = user.Id,
-                RoleId = newRole.Id
-            });
-        }
-
-        if (request.Role == "Mecanico" && request.SpecialtyIds != null)
-        {
-            _context.UserSpecialties.RemoveRange(user.UserSpecialties);
-            user.UserSpecialties.Clear();
-            
-            foreach (var spId in request.SpecialtyIds)
-            {
-                _context.UserSpecialties.Add(new UserSpecialty 
-                { 
-                    UserId = user.Id, 
-                    MechanicSpecialtyId = spId 
-                });
-            }
-        }
-        else if (request.Role != "Mecanico")
-        {
-            _context.UserSpecialties.RemoveRange(user.UserSpecialties);
-            user.UserSpecialties.Clear();
-        }
+        var specialties = role.Name == RoleNames.Mechanic ? request.SpecialtyIds ?? [] : [];
+        foreach (var removed in user.UserSpecialties.Where(s => !specialties.Contains(s.MechanicSpecialtyId)).ToList())
+            user.UserSpecialties.Remove(removed);
+        foreach (var added in specialties.Except(user.UserSpecialties.Select(s => s.MechanicSpecialtyId)).ToList())
+            user.UserSpecialties.Add(new UserSpecialty { MechanicSpecialtyId = added });
 
         await _context.SaveChangesAsync(cancellationToken);
-        return Result<bool>.Success(true);
+        return Result.Success();
     }
 }

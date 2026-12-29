@@ -1,30 +1,38 @@
 using Application.Abstractions;
 using Application.Common;
+using Application.Features.Vehiculos;
 using Domain.Entities;
+using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using System.Text.Json.Serialization;
 
 namespace Application.Features.Dashboard.Commands;
 
+/// <summary>El cliente registra su propio vehículo.</summary>
 public class RegisterClientVehicleCommand : IRequest<Result<int>>
 {
+    [JsonIgnore]
     public int UserId { get; set; }
-    // Step 1 - Identity
-    public int BrandId { get; set; }
     public int ModelId { get; set; }
-    public int Year { get; set; }
     public int ColorId { get; set; }
-    // Step 2 - Details
-    public string FuelType { get; set; } = string.Empty;
-    public string BodyType { get; set; } = string.Empty;
-    public int Mileage { get; set; }
-    // Step 3 - Registration
-    public string LicensePlate { get; set; } = string.Empty;
+    public int Anio { get; set; }
+    public string? Placa { get; set; }
     public string? VIN { get; set; }
-    public string? EngineNumber { get; set; }
-    public string? Notes { get; set; }
-    // Step 4 - Photos (base64 data URLs)
-    public List<string> Photos { get; set; } = new();
+    public int Kilometraje { get; set; }
+    public string? Notas { get; set; }
+}
+
+public class RegisterClientVehicleCommandValidator : AbstractValidator<RegisterClientVehicleCommand>
+{
+    public RegisterClientVehicleCommandValidator()
+    {
+        RuleFor(v => v.Placa).NotEmpty().WithMessage("Escribe la placa del vehículo.");
+        RuleFor(v => v.Placa).LicensePlate();
+        RuleFor(v => v.VIN).OptionalVin();
+        RuleFor(v => v.Anio).VehicleYear();
+        RuleFor(v => v.Kilometraje).Mileage();
+    }
 }
 
 public class RegisterClientVehicleCommandHandler : IRequestHandler<RegisterClientVehicleCommand, Result<int>>
@@ -38,96 +46,23 @@ public class RegisterClientVehicleCommandHandler : IRequestHandler<RegisterClien
 
     public async Task<Result<int>> Handle(RegisterClientVehicleCommand request, CancellationToken cancellationToken)
     {
-        // 1. Get user and customer
-        var user = await _db.Users
-            .Include(u => u.Person)
-            .FirstOrDefaultAsync(u => u.Id == request.UserId && u.IsActive, cancellationToken);
+        var customerId = await _db.Customers
+            .Where(c => _db.Users.Any(u => u.Id == request.UserId && u.PersonId == c.PersonId))
+            .Select(c => (int?)c.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (customerId is null)
+            return Result<int>.Failure("Tu cuenta no está registrada como cliente.");
 
-        if (user?.Person == null)
-            return Result<int>.Failure("Usuario no encontrado.");
-
-        var customer = await _db.Customers
-            .FirstOrDefaultAsync(c => c.IsActive && c.PersonId == user.Person.Id, cancellationToken);
-
-        if (customer == null)
-        {
-            // Auto-create customer profile if user doesn't have one yet
-            // This handles users created via admin panel or Google login before auto-creation existed
-            customer = new Customer
-            {
-                PersonId = user.Person.Id,
-                IsActive = true
-            };
-            _db.Customers.Add(customer);
-            await _db.SaveChangesAsync(cancellationToken);
-        }
-
-        // 2. Validate model belongs to brand
-        var model = await _db.VehicleModels
-            .FirstOrDefaultAsync(m => m.Id == request.ModelId && m.BrandId == request.BrandId, cancellationToken);
-
-        if (model == null)
-            return Result<int>.Failure("El modelo seleccionado no pertenece a la marca indicada.");
-
-        // 3. Validate license plate is not already registered in the same workshop
-        if (!string.IsNullOrWhiteSpace(request.LicensePlate))
-        {
-            var plate = request.LicensePlate.Trim().ToUpper();
-            var plateExists = await _db.Vehicles
-.AnyAsync(v => v.LicensePlate == plate, cancellationToken);
-
-            if (plateExists)
-                return Result<int>.Failure($"La matrícula '{plate}' ya está registrada en el sistema.");
-
-            request.LicensePlate = plate;
-        }
-
-        // 4. Create vehicle
         var vehicle = new Vehicle
         {
             ModelId = request.ModelId,
             ColorId = request.ColorId,
-            LicensePlate = string.IsNullOrWhiteSpace(request.LicensePlate) ? null : request.LicensePlate,
-            VIN = request.VIN?.Trim().ToUpper() ?? string.Empty,
-            Year = request.Year,
-            Mileage = request.Mileage,
-            FuelType = request.FuelType,
-            BodyType = request.BodyType,
-            EngineNumber = request.EngineNumber?.Trim(),
-            Notes = request.Notes?.Trim(),
-            IsActive = true
+            LicensePlate = request.Placa,
+            VIN = request.VIN,
+            Year = request.Anio,
+            Mileage = request.Kilometraje,
+            Notes = request.Notas
         };
-
-        _db.Vehicles.Add(vehicle);
-
-        // 5. Add ownership record
-        var ownership = new VehicleOwnerHistory
-        {
-            Vehicle = vehicle,
-            CustomerId = customer.Id,
-            StartDate = DateTime.UtcNow
-        };
-        _db.VehicleOwnerHistories.Add(ownership);
-
-        // 6. Add photos (max 5)
-        var photos = request.Photos.Take(5).ToList();
-        for (int i = 0; i < photos.Count; i++)
-        {
-            if (!string.IsNullOrWhiteSpace(photos[i]))
-            {
-                _db.VehiclePhotos.Add(new VehiclePhoto
-                {
-                    Vehicle = vehicle,
-                    PhotoData = photos[i],
-                    IsPrimary = i == 0,
-                    Caption = $"Foto {i + 1}"
-                });
-            }
-        }
-
-        await _db.SaveChangesAsync(cancellationToken);
-
-        return Result<int>.Success(vehicle.Id);
+        return await _db.RegisterVehicleAsync(vehicle, customerId.Value, cancellationToken);
     }
 }
-

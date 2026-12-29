@@ -1,18 +1,16 @@
 using Application.Abstractions;
 using Application.Common;
 using Application.Features.Usuarios.DTOs;
-using Domain.Entities;
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 
 namespace Application.Features.Usuarios.Commands.GoogleLogin;
 
-public class GoogleLoginCommand : IRequest<Result<LoginResponseDto>>
-{
-    public string IdToken { get; set; } = string.Empty;
-}
+public record GoogleLoginCommand(string AccessToken) : IRequest<Result<GoogleLoginResult>>;
 
-public class GoogleLoginCommandHandler : IRequestHandler<GoogleLoginCommand, Result<LoginResponseDto>>
+/// <summary>Trae la sesión si la cuenta existe; si no, los datos de Google para completar el registro.</summary>
+public record GoogleLoginResult(LoginResponseDto? Session, GoogleProfile? Profile);
+
+public class GoogleLoginCommandHandler : IRequestHandler<GoogleLoginCommand, Result<GoogleLoginResult>>
 {
     private readonly IApplicationDbContext _db;
     private readonly IJwtService _jwtService;
@@ -25,45 +23,15 @@ public class GoogleLoginCommandHandler : IRequestHandler<GoogleLoginCommand, Res
         _googleAuthService = googleAuthService;
     }
 
-    public async Task<Result<LoginResponseDto>> Handle(GoogleLoginCommand request, CancellationToken cancellationToken)
+    public async Task<Result<GoogleLoginResult>> Handle(GoogleLoginCommand request, CancellationToken cancellationToken)
     {
-        // 1. Validar Token con Google
-        var googleUser = await _googleAuthService.ValidateGoogleTokenAsync(request.IdToken);
-        if (googleUser == null)
-            return Result<LoginResponseDto>.Failure("Token de Google inválido o expirado.");
+        var profile = await _googleAuthService.GetProfileAsync(request.AccessToken, cancellationToken);
+        if (profile is null)
+            return Result<GoogleLoginResult>.Failure("Google no confirmó tu cuenta. Inténtalo de nuevo.");
 
-        // 2. Buscar si el usuario ya existe por email
-        var user = await _db.Users
-            .Include(u => u.Person)
-                .ThenInclude(p => p!.Emails)
-            .Include(u => u.UserRoles)
-                .ThenInclude(ur => ur.Role)
-            .Where(u => u.IsActive)
-            .FirstOrDefaultAsync(u => u.Person != null && u.Person.Emails.Any(e => e.EmailUser + "@" + e.EmailDomain!.Domain == googleUser.Email), cancellationToken);
-
-        // 3. Retornar error si el usuario no existe para que se registre manualmente
-        if (user == null)
-        {
-            return Result<LoginResponseDto>.Failure($"Correo no registrado|{googleUser.Email}|{googleUser.FirstName}|{googleUser.LastName}");
-        }
-
-        // 4. Generar Tokens
-        var roleName = user.UserRoles.FirstOrDefault()?.Role?.Name ?? "User";
-        var token = _jwtService.GenerateToken(user, roleName);
-        var refreshToken = _jwtService.GenerateRefreshToken();
-
-        user.RefreshToken = refreshToken;
-        user.RefreshTokenExpiryTime = DateTime.UtcNow.AddDays(7);
-        user.LastLoginDate = DateTime.UtcNow;
-        await _db.SaveChangesAsync(cancellationToken);
-
-        return Result<LoginResponseDto>.Success(new LoginResponseDto
-        {
-            Token = token,
-            RefreshToken = refreshToken,
-            Email = googleUser.Email,
-            RoleNombre = roleName,
-            ExpirationTime = DateTime.UtcNow.AddMinutes(60)
-        });
+        var user = await _db.Users.IncludeSessionData().FindByEmailAsync(profile.Email, cancellationToken);
+        return user is null
+            ? new GoogleLoginResult(null, profile)
+            : new GoogleLoginResult(await _db.OpenSessionAsync(_jwtService, user, cancellationToken), null);
     }
 }

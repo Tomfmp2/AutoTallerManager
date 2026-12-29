@@ -1,68 +1,42 @@
+using Api.Security;
 using Application.Features.JefeTaller.Commands.ApproveOrder;
+using Application.Features.JefeTaller.Commands.AssignMechanic;
 using Application.Features.JefeTaller.Commands.RejectOrder;
 using Application.Features.Recepcion.Queries;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using System.Security.Claims;
 
 namespace Api.Controllers;
 
-[ApiController]
-[Route("api/[controller]")]
-[Authorize(Roles = "Mecanico")]
-public class JefeTallerController : ControllerBase
+[Route("api/jefe-taller")]
+[Authorize(Policy = Policies.WorkshopChief)]
+public class JefeTallerController(ISender sender) : ApiController(sender)
 {
-    private readonly IMediator _mediator;
-
-    public JefeTallerController(IMediator mediator)
-    {
-        _mediator = mediator;
-    }
-
-    private int GetCurrentUserId()
-    {
-        var claim = User.Claims.FirstOrDefault(c => c.Type == ClaimTypes.NameIdentifier);
-        if (claim != null && int.TryParse(claim.Value, out int id))
-            return id;
-        throw new UnauthorizedAccessException("Usuario no autenticado");
-    }
-
-    // Nota: Aunque el rol sea Mecanico, aquí se asume que la interfaz no mostrará 
-    // las rutas a menos que el usuario tenga la especialidad "Jefe de taller".
-    // En un sistema más estricto se haría una verificación en base de datos aquí.
-    
-    [HttpGet("revisiones-nuevas")]
-    public async Task<IActionResult> GetRevisionesNuevas()
-    {
-        var result = await _mediator.Send(new GetPendingOrdersQuery());
-        return result.IsSuccess ? Ok(result.Value) : BadRequest(new { message = result.Error });
-    }
-
     [HttpGet("mecanicos")]
-    public async Task<IActionResult> GetMecanicos()
+    public Task<ActionResult<List<MechanicDto>>> Mecanicos() => Send(new GetActiveMechanicsQuery());
+
+    /// <summary>Confirma la cita y le entrega el vehículo a un mecánico para que lo diagnostique.</summary>
+    [HttpPost("ordenes/{id:int}/asignar")]
+    public Task<IActionResult> Assign(int id, AssignMechanicCommand command)
     {
-        var result = await _mediator.Send(new GetActiveMechanicsQuery());
-        return result.IsSuccess ? Ok(result.Value) : BadRequest(new { message = result.Error });
+        command.ServiceOrderId = id;
+        return Send(command);
     }
 
-    [HttpPost("revisiones/{id}/aprobar")]
-    public async Task<IActionResult> AprobarRevision(int id, [FromBody] JefeApproveOrderCommand command)
+    /// <summary>Deja listo el diagnóstico: horas, repuestos y mecánico que hará el trabajo.</summary>
+    [HttpPost("ordenes/{id:int}/diagnostico")]
+    public Task<IActionResult> Diagnose(int id, JefeApproveOrderCommand command)
     {
-        if (id != command.ServiceOrderId) return BadRequest(new { message = "ID mismatch" });
-        command.JefeTallerId = GetCurrentUserId();
-        
-        var result = await _mediator.Send(command);
-        return result.IsSuccess ? Ok(result) : BadRequest(new { message = result.Error });
+        command.ServiceOrderId = id;
+        command.JefeTallerId = UserId;
+        return Send(command);
     }
 
-    [HttpPost("revisiones/{id}/rechazar")]
-    public async Task<IActionResult> RechazarRevision(int id, [FromBody] JefeRejectOrderCommand command)
+    [HttpPost("ordenes/{id:int}/rechazar")]
+    public Task<IActionResult> Reject(int id, JefeRejectOrderCommand command)
     {
-        if (id != command.ServiceOrderId) return BadRequest(new { message = "ID mismatch" });
-        command.JefeTallerId = GetCurrentUserId();
-
-        var result = await _mediator.Send(command);
-        return result.IsSuccess ? Ok(result) : BadRequest(new { message = result.Error });
+        command.ServiceOrderId = id;
+        return Send(command);
     }
 }

@@ -1,6 +1,5 @@
 using Application.Common;
 using Application.Features.Admin.Appointments.Commands;
-using Application.Features.MechanicActions.Commands.MarkNoShow;
 using Application.Features.OrdenesServicio.Commands.CreateOrdenServicio;
 using Application.Features.OrdenesServicio.DTOs;
 using Application.Features.OrdenesServicio.Queries.GetAllOrdenesServicio;
@@ -8,6 +7,7 @@ using Application.Features.OrdenesServicio.Queries.GetOrderReports;
 using Application.Features.OrdenesServicio.Queries.GetOrdenServicioById;
 using Application.Features.Recepcion.Commands.DeliverVehicle;
 using Application.Features.Recepcion.Commands.GenerateInvoice;
+using Application.Features.Recepcion.Commands.MarkNoShow;
 using Domain.Constants;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -53,5 +53,6 @@ public class OrdenesServicioController(ISender sender) : ApiController(sender)
 
     /// <summary>El cliente no llegó a la cita.</summary>
     [HttpPost("{id:int}/no-asistio")]
+    [Authorize(Roles = RoleNames.FrontDesk)]
     public Task<IActionResult> NoShow(int id) => Send(new MarkNoShowCommand(id));
 }

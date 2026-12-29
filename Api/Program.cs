@@ -14,8 +14,6 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 
-const string CorsPolicy = "Frontend";
-
 var builder = WebApplication.CreateBuilder(args);
 var configuration = builder.Configuration;
 
@@ -53,11 +51,6 @@ builder.Services.AddScoped<IAuthorizationHandler, WorkshopChiefHandler>();
 builder.Services.AddAuthorizationBuilder()
     .AddPolicy(Policies.WorkshopChief, policy => policy.RequireAuthenticatedUser().AddRequirements(new WorkshopChiefRequirement()));
 
-// En producción y en Docker la web y la API comparten dirección: solo hace falta para otro dominio.
-var origins = configuration.GetSection("Cors:Origins").Get<string[]>() ?? [];
-builder.Services.AddCors(options => options.AddPolicy(CorsPolicy, policy =>
-    policy.WithOrigins(origins).AllowAnyMethod().AllowAnyHeader()));
-
 builder.Services.AddSwaggerGen(options =>
 {
     options.SwaggerDoc("v1", new OpenApiInfo
@@ -86,13 +79,13 @@ if (generatedJwtKey)
 using (var scope = app.Services.CreateScope())
     await scope.ServiceProvider.GetRequiredService<DbInitializer>().InitializeAsync();
 
+// Sin CORS a propósito: la web y la API salen por la misma dirección (nginx en Docker, el proxy de Vite al desarrollar).
 app.UseExceptionHandler();
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
 }
-app.UseCors(CorsPolicy);
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();

@@ -1,4 +1,4 @@
-﻿using Domain.Entities;
+using Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -16,6 +16,7 @@ public class PersonEmailConfiguration : IEntityTypeConfiguration<PersonEmail>
         builder.Property(pe => pe.EmailDomainId).HasColumnName("IdDominioCorreo").IsRequired();
         builder.Property(pe => pe.EmailUser).HasColumnName("UsuarioCorreo").HasMaxLength(100).IsRequired();
         builder.Property(pe => pe.IsPrimary).HasColumnName("EsPrincipal").HasDefaultValue(false);
+        builder.Property(pe => pe.IsVerified).HasColumnName("Verificado").HasDefaultValue(false);
 
         builder.HasOne(pe => pe.Person)
             .WithMany(p => p.Emails)

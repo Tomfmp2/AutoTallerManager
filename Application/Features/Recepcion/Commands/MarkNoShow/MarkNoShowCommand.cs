@@ -4,7 +4,7 @@ using Domain.Constants;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
-namespace Application.Features.MechanicActions.Commands.MarkNoShow;
+namespace Application.Features.Recepcion.Commands.MarkNoShow;
 
 /// <summary>El cliente no llegó a la cita. Se espera una hora antes de poder marcarlo.</summary>
 public record MarkNoShowCommand(int OrderId) : IRequest<Result>;

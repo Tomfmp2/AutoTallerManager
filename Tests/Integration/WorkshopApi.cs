@@ -1,10 +1,12 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Application.Abstractions;
 using Domain.Rules;
 using Infrastructure.Data.Context;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Testcontainers.PostgreSql;
 
@@ -43,6 +45,7 @@ public class WorkshopApi : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:DefaultConnection", _postgres.GetConnectionString());
         builder.UseSetting("Seed:AdminPassword", Password);
+        builder.ConfigureTestServices(services => services.AddSingleton<IGoogleAuthService, FakeGoogle>());
         builder.UseSetting("RateLimits:RequestsPerMinute", "100000");
         builder.UseSetting("RateLimits:CredentialsPerMinute", "100000");
     }
@@ -123,6 +126,13 @@ public class WorkshopApi : WebApplicationFactory<Program>, IAsyncLifetime
         using var scope = Services.CreateScope();
         return await query(scope.ServiceProvider.GetRequiredService<AutoTallerDbContext>());
     }
+}
+
+/// <summary>Google de mentira: el token es el propio correo ya verificado.</summary>
+internal class FakeGoogle : IGoogleAuthService
+{
+    public Task<GoogleProfile?> GetProfileAsync(string accessToken, CancellationToken cancellationToken = default) =>
+        Task.FromResult<GoogleProfile?>(new GoogleProfile(accessToken, "Laura", "Gómez"));
 }
 
 public record Member(int Id, string Email, HttpClient Client);

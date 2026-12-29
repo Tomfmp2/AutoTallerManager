@@ -45,6 +45,7 @@ internal static class UserSessions
             Token = accessToken.Value,
             ExpirationTime = accessToken.ExpiresAt,
             RefreshToken = refreshToken,
+            RefreshTokenExpirationTime = user.RefreshTokenExpiryTime.Value,
             UserId = user.Id,
             Nombre = user.Person.FullName(),
             Email = user.Person.PrimaryEmail() ?? string.Empty,

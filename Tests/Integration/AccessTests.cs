@@ -24,7 +24,7 @@ public class AccessTests(WorkshopApi api)
             .Order();
 
         Assert.Equal(
-            ["api/auth/google", "api/auth/login", "api/auth/refresh", "api/auth/register-google", "api/auth/register-public"], open);
+            ["api/auth/google", "api/auth/google", "api/auth/login", "api/auth/refresh", "api/auth/register-google", "api/auth/register-public"], open);
     }
 
     [Theory]
@@ -39,6 +39,7 @@ public class AccessTests(WorkshopApi api)
     [InlineData(RoleNames.Receptionist, "/api/admin/usuarios")]
     [InlineData(RoleNames.Receptionist, "/api/admin/cambios")]
     [InlineData(RoleNames.Receptionist, "/api/mecanico/ordenes")]
+    [InlineData(RoleNames.Accountant, "/api/ordenes")]
     public async Task Cada_rol_ve_solo_lo_suyo(string role, string url)
     {
         var member = await api.NewMemberAsync(role);
@@ -96,6 +97,33 @@ public class AccessTests(WorkshopApi api)
     }
 
     [Fact]
+    public async Task Recepcion_no_puede_nombrar_al_jefe_de_taller()
+    {
+        var reception = (await api.NewMemberAsync(RoleNames.Receptionist)).Client;
+        var specialties = await reception.GetAsync<List<Option>>("/api/catalogos/especialidades");
+
+        var message = await reception.FailAsync(HttpStatusCode.BadRequest, "/api/auth/register", new
+        {
+            roleName = RoleNames.Mechanic, firstName = "A", lastName = "B", email = $"{Guid.NewGuid():N}@example.com",
+            password = WorkshopApi.Password, specialtyIds = new[] { specialties.Single(s => s.Nombre == SpecialtyNames.WorkshopChief).Id }
+        });
+
+        Assert.Contains("jefe de taller", message);
+    }
+
+    [Fact]
+    public async Task Entrar_con_Google_anula_la_contrasena_de_quien_registro_un_correo_ajeno()
+    {
+        var intruder = await api.NewMemberAsync(RoleNames.Customer);
+        var client = api.CreateClient();
+
+        var owner = await client.PostAsync<JsonElement>("/api/auth/google", new { accessToken = intruder.Email });
+
+        Assert.Equal(intruder.Email, owner.GetProperty("session").GetProperty("email").GetString());
+        await client.FailAsync(HttpStatusCode.Unauthorized, "/api/auth/login", new { email = intruder.Email, password = WorkshopApi.Password });
+    }
+
+    [Fact]
     public async Task El_error_al_entrar_no_dice_si_el_correo_existe()
     {
         var member = await api.NewMemberAsync(RoleNames.Customer);
@@ -110,20 +138,33 @@ public class AccessTests(WorkshopApi api)
     }
 
     [Fact]
-    public async Task El_token_de_renovacion_sirve_una_sola_vez_y_se_anula_al_salir()
+    public async Task El_token_de_renovacion_va_en_una_cookie_sirve_una_vez_y_se_anula_al_salir()
     {
         var member = await api.NewMemberAsync(RoleNames.Customer);
-        var client = api.CreateClient();
-        var first = await RefreshTokenOf("/api/auth/login", new { email = member.Email.ToUpperInvariant(), password = WorkshopApi.Password });
+        var client = api.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
 
-        var second = await RefreshTokenOf("/api/auth/refresh", new { refreshToken = first });
-        await client.FailAsync(HttpStatusCode.Unauthorized, "/api/auth/refresh", new { refreshToken = first });
+        var login = await client.PostAsJsonAsync(
+            "/api/auth/login", new { email = member.Email.ToUpperInvariant(), password = WorkshopApi.Password });
+        Assert.DoesNotContain("refresh", await login.Content.ReadAsStringAsync(), StringComparison.OrdinalIgnoreCase);
+        var first = CookieOf(login);
+
+        var attempts = await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => RefreshAsync(first)));
+        var second = CookieOf(Assert.Single(attempts, r => r.IsSuccessStatusCode));
+        Assert.Equal(HttpStatusCode.Unauthorized, (await RefreshAsync(first)).StatusCode);
 
         await member.Client.DoAsync("/api/auth/logout");
-        await client.FailAsync(HttpStatusCode.Unauthorized, "/api/auth/refresh", new { refreshToken = second });
+        Assert.Equal(HttpStatusCode.Unauthorized, (await RefreshAsync(second)).StatusCode);
 
-        async Task<string?> RefreshTokenOf(string url, object body) =>
-            (await client.PostAsync<JsonElement>(url, body)).GetProperty("refreshToken").GetString();
+        Task<HttpResponseMessage> RefreshAsync(string cookie) =>
+            client.SendAsync(new HttpRequestMessage(HttpMethod.Post, "/api/auth/refresh") { Headers = { { "Cookie", cookie } } });
+
+        static string CookieOf(HttpResponseMessage response)
+        {
+            var cookie = Assert.Single(response.Headers.GetValues("Set-Cookie"));
+            Assert.Contains("httponly", cookie);
+            Assert.Contains("samesite=strict", cookie);
+            return cookie.Split(';')[0];
+        }
     }
 
     [Fact]

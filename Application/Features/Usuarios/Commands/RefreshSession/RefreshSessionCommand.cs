@@ -11,6 +11,9 @@ public record RefreshSessionCommand(string RefreshToken) : IRequest<Result<Login
 
 public class RefreshSessionCommandHandler : IRequestHandler<RefreshSessionCommand, Result<LoginResponseDto>>
 {
+    private static readonly Result<LoginResponseDto> Expired =
+        Result<LoginResponseDto>.Failure("La sesión venció. Entra de nuevo.");
+
     private readonly IApplicationDbContext _db;
     private readonly IJwtService _jwtService;
 
@@ -26,8 +29,16 @@ public class RefreshSessionCommandHandler : IRequestHandler<RefreshSessionComman
         var user = await _db.Users.IncludeSessionData()
             .FirstOrDefaultAsync(u => u.RefreshToken == fingerprint && u.RefreshTokenExpiryTime > DateTime.UtcNow, cancellationToken);
         if (user is null)
-            return Result<LoginResponseDto>.Failure("La sesión venció. Entra de nuevo.");
+            return Expired;
 
-        return await _db.OpenSessionAsync(_jwtService, user, cancellationToken);
+        try
+        {
+            return await _db.OpenSessionAsync(_jwtService, user, cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Dos peticiones llegaron a la vez con el mismo token: solo la primera lo gasta.
+            return Expired;
+        }
     }
 }

@@ -2,6 +2,7 @@ using Application.Abstractions;
 using Application.Common;
 using Domain.Constants;
 using MediatR;
+using Microsoft.EntityFrameworkCore;
 using System.Text.Json.Serialization;
 
 namespace Application.Features.Usuarios.Commands.Register;
@@ -38,9 +39,16 @@ public class RegisterCommandHandler : IRequestHandler<RegisterCommand, Result<in
     {
         if (!request.RequestedByAdmin && !RolesForReception.Contains(request.RoleName))
             return Result<int>.Failure("Solo un administrador puede crear cuentas con ese rol.");
+        if (!request.RequestedByAdmin && await GrantsWorkshopChiefAsync(request.SpecialtyIds, cancellationToken))
+            return Result<int>.Failure("Solo un administrador puede nombrar al jefe de taller.");
 
         return await _db.RegisterAccountAsync(new NewAccount(
             request.FirstName, request.LastName, request.Email, request.Phone,
             _passwordHasher.Hash(request.Password), request.RoleName, SpecialtyIds: request.SpecialtyIds), cancellationToken);
     }
+
+    // La especialidad de jefe da permisos: aprueba diagnósticos y rechaza órdenes.
+    private Task<bool> GrantsWorkshopChiefAsync(List<int>? specialtyIds, CancellationToken cancellationToken) =>
+        _db.MechanicSpecialties.AnyAsync(
+            s => (specialtyIds ?? new List<int>()).Contains(s.Id) && s.Name == SpecialtyNames.WorkshopChief, cancellationToken);
 }

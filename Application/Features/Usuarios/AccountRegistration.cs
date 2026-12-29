@@ -8,7 +8,7 @@ namespace Application.Features.Usuarios;
 
 internal record NewAccount(
     string FirstName, string LastName, string Email, string? Phone, string PasswordHash, string RoleName,
-    DateTime? DateOfBirth = null, IReadOnlyCollection<int>? SpecialtyIds = null);
+    DateTime? DateOfBirth = null, IReadOnlyCollection<int>? SpecialtyIds = null, bool EmailVerified = false);
 
 /// <summary>Crea la cuenta con su persona. La comparten el registro público, el de Google y el del personal.</summary>
 internal static class AccountRegistration
@@ -19,6 +19,7 @@ internal static class AccountRegistration
         var person = await db.CreatePersonAsync(account.FirstName, account.LastName, account.Email, account.Phone, cancellationToken);
         if (person.IsFailure)
             return Result<int>.From(person);
+        person.Value.Emails.Single().IsVerified = account.EmailVerified;
         if (account.DateOfBirth is { } birth)
             person.Value.DateOfBirth = DateTime.SpecifyKind(birth.Date, DateTimeKind.Utc);
 

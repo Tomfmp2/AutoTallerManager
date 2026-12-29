@@ -41,6 +41,6 @@ public class RegisterGoogleCommandHandler : IRequestHandler<RegisterGoogleComman
         var unusablePassword = _passwordHasher.Hash(_jwtService.GenerateRefreshToken());
         return await _db.RegisterAccountAsync(new NewAccount(
             request.FirstName, request.LastName, profile.Email, request.Phone,
-            unusablePassword, RoleNames.Customer, request.DateOfBirth), cancellationToken);
+            unusablePassword, RoleNames.Customer, request.DateOfBirth, EmailVerified: true), cancellationToken);
     }
 }

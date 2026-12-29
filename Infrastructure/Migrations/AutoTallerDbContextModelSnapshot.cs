@@ -698,6 +698,12 @@ namespace Infrastructure.Migrations
                         .HasDefaultValue(false)
                         .HasColumnName("EsPrincipal");
 
+                    b.Property<bool>("IsVerified")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("Verificado");
+
                     b.Property<int>("PersonId")
                         .HasColumnType("integer")
                         .HasColumnName("IdPersona");
@@ -1085,6 +1091,7 @@ namespace Infrastructure.Migrations
                         .HasColumnName("IdPersona");
 
                     b.Property<string>("RefreshToken")
+                        .IsConcurrencyToken()
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)")
                         .HasColumnName("RefreshToken");

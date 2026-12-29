@@ -33,7 +33,7 @@ public class OrderFlowTests(WorkshopApi api)
         // Sin el visto bueno del dueño no se recibe el pago
         var refusal = await workshop.Reception.Client.FailAsync(
             HttpStatusCode.BadRequest, $"/api/facturas/{invoiceId}/pagar", new { paymentMethodId = 1 });
-        Assert.Contains("Esperando aprobación del cliente", refusal);
+        Assert.Contains("Por aprobar", refusal);
         await customer.Client.DoAsync($"/api/cliente/facturas/{invoiceId}/aprobar");
         await AssertStatus(OrderStatusNames.AwaitingPayment);
 

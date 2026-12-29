@@ -18,8 +18,8 @@ public static class OrderStatusNames
     public static string Label(string status) => status switch
     {
         UnderReview => "En revisión",
-        Diagnosed => "Diagnóstico completado",
-        AwaitingApproval => "Esperando aprobación del cliente",
+        Diagnosed => "Diagnóstico listo",
+        AwaitingApproval => "Por aprobar",
         AwaitingPayment => "Esperando pago",
         InProgress => "En proceso",
         _ => status,

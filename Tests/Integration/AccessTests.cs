@@ -136,6 +136,21 @@ public class AccessTests(WorkshopApi api)
     }
 
     [Fact]
+    public async Task Cambiar_la_contrasena_pide_la_actual_y_deja_de_servir_la_vieja()
+    {
+        var member = await api.NewMemberAsync(RoleNames.Mechanic);
+        const string newPassword = "Otra-clave-2027";
+
+        Assert.Contains("actual", await member.Client.FailAsync(
+            HttpStatusCode.BadRequest, "/api/auth/password", new { currentPassword = "no-es-esta", newPassword }));
+        await member.Client.DoAsync("/api/auth/password", new { currentPassword = WorkshopApi.Password, newPassword });
+
+        var client = api.CreateClient();
+        await client.FailAsync(HttpStatusCode.Unauthorized, "/api/auth/login", new { email = member.Email, password = WorkshopApi.Password });
+        await client.DoAsync("/api/auth/login", new { email = member.Email, password = newPassword });
+    }
+
+    [Fact]
     public async Task El_error_al_entrar_no_dice_si_el_correo_existe()
     {
         var member = await api.NewMemberAsync(RoleNames.Customer);

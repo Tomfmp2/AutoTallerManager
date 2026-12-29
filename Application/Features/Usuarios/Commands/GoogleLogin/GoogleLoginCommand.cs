@@ -42,9 +42,9 @@ public class GoogleLoginCommandHandler : IRequestHandler<GoogleLoginCommand, Res
     }
 
     /// <summary>
-    /// El registro público no comprueba el correo, así que otra persona pudo crear esta cuenta con él.
+    /// Ni el registro público ni recepción comprueban el correo: otra persona pudo crear la cuenta y conocer su clave.
     /// La primera vez que el dueño entra con Google, la contraseña que tuviera deja de servir.
-    /// Las cuentas que crea el taller ya nacen confirmadas.
+    /// Las que crea un administrador ya nacen confirmadas.
     /// </summary>
     private void ConfirmOwnership(User user, string address)
     {

@@ -45,7 +45,7 @@ public class RegisterCommandHandler : IRequestHandler<RegisterCommand, Result<in
         return await _db.RegisterAccountAsync(new NewAccount(
             request.FirstName, request.LastName, request.Email, request.Phone,
             _passwordHasher.Hash(request.Password), request.RoleName,
-            SpecialtyIds: request.SpecialtyIds, EmailVerified: true), cancellationToken);
+            SpecialtyIds: request.SpecialtyIds, EmailVerified: request.RequestedByAdmin), cancellationToken);
     }
 
     // La especialidad de jefe da permisos: aprueba diagnósticos y rechaza órdenes.

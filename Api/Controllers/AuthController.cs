@@ -1,6 +1,7 @@
 using Api.Errors;
 using Api.Security;
 using Application.Common;
+using Application.Features.Usuarios.Commands.ChangePassword;
 using Application.Features.Usuarios.Commands.GoogleLogin;
 using Application.Features.Usuarios.Commands.Login;
 using Application.Features.Usuarios.Commands.Logout;
@@ -52,6 +53,15 @@ public class AuthController(ISender sender) : ApiController(sender)
         if (result.Value.Session is { } session)
             RefreshTokenCookie.Write(HttpContext, session.RefreshToken, session.RefreshTokenExpirationTime);
         return result.Value;
+    }
+
+    [HttpPost("password")]
+    [Authorize]
+    public async Task<ActionResult<LoginResponseDto>> ChangePassword(ChangePasswordCommand command)
+    {
+        command.UserId = UserId;
+        var result = await Sender.Send(command);
+        return result.IsFailure ? Failure(result) : Open(result);
     }
 
     /// <summary>Un cliente crea su propia cuenta.</summary>

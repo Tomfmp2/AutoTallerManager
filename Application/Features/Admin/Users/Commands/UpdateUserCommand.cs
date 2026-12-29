@@ -48,13 +48,13 @@ public class UpdateUserCommandHandler : IRequestHandler<UpdateUserCommand, Resul
         if (role is null)
             return Result.Failure("El rol no existe.");
 
-        var changesOwnAccess = !request.IsActive || user.UserRoles.All(r => r.RoleId != role.Id);
-        if (request.Id == request.RequestedByUserId && changesOwnAccess)
+        var changesRole = user.UserRoles.All(r => r.RoleId != role.Id);
+        if (request.Id == request.RequestedByUserId && (changesRole || !request.IsActive))
             return Result.Failure("No puedes quitarte tu propio acceso.");
 
-        // Quien se registró con un correo ajeno conservaría su contraseña al convertirse en personal del taller.
-        if (role.Name != RoleNames.Customer && user.Person!.Emails.All(e => !e.IsVerified))
-            return Result.Failure("Esa cuenta la abrió un cliente y su correo no está confirmado. Crea una cuenta nueva para el empleado.");
+        // Quien abrió la cuenta con un correo ajeno conservaría su contraseña al recibir más permisos.
+        if (changesRole && role.Name != RoleNames.Customer && user.Person!.Emails.All(e => !e.IsVerified))
+            return Result.Failure("El correo de esa cuenta no está confirmado. Crea una cuenta nueva para ese cargo.");
 
         var phone = string.IsNullOrWhiteSpace(request.Phone) ? null : request.Phone.Trim();
         if (phone is not null && await _context.IsPhoneTakenAsync(phone, user.PersonId, cancellationToken))
@@ -65,7 +65,7 @@ public class UpdateUserCommandHandler : IRequestHandler<UpdateUserCommand, Resul
         user.Person.Phone = phone;
         user.IsActive = request.IsActive;
 
-        if (user.UserRoles.All(r => r.RoleId != role.Id))
+        if (changesRole)
         {
             user.UserRoles.Clear();
             user.UserRoles.Add(new UserRole { RoleId = role.Id });

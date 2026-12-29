@@ -57,7 +57,7 @@ builder.Services.AddSwaggerGen(options =>
     {
         Title = "AutoTallerManager API",
         Version = "v1",
-        Description = "El recorrido de un vehículo por el taller: cita, diagnóstico, cotización, pago, reparación y entrega."
+        Description = "El recorrido de un vehículo por el taller: cita, diagnóstico, factura, pago, reparación y entrega."
     });
     var bearer = new OpenApiSecurityScheme
     {

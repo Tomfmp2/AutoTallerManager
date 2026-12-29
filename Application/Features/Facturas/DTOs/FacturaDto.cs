@@ -10,7 +10,8 @@ public class FacturaDto
     public int OrdenServicioId { get; set; }
     public string NumeroOrden { get; set; } = null!;
     public string ClienteNombre { get; set; } = null!;
-    public string VehiclePlaca { get; set; } = null!;
+    /// <summary>Es null si el vehículo se registró sin placa.</summary>
+    public string? VehiclePlaca { get; set; }
     public string VehiculoNombre { get; set; } = null!;
     public DateTime FechaFactura { get; set; }
     public string EstadoPago { get; set; } = null!;
@@ -32,7 +33,7 @@ public class FacturaDto
             OrdenServicioId = invoice.ServiceOrderId,
             NumeroOrden = invoice.ServiceOrder.Number(),
             ClienteNombre = vehicle.CurrentOwner()?.Person.FullName() ?? string.Empty,
-            VehiclePlaca = vehicle.DisplayName(),
+            VehiclePlaca = vehicle.LicensePlate,
             VehiculoNombre = vehicle.ModelName(),
             FechaFactura = invoice.InvoiceDate,
             EstadoPago = invoice.PaymentStatus,

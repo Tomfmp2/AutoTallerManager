@@ -61,7 +61,7 @@ public class OrderFlowTests(WorkshopApi api)
         var notices = await customer.Client.GetAsync<List<JsonElement>>("/api/notificaciones");
         string[] titles =
         [
-            "Cita confirmada", "Diagnóstico listo", "Cotización lista", "Pago recibido", "Mantenimiento iniciado",
+            "Cita confirmada", "Diagnóstico listo", "Factura lista", "Pago recibido", "Mantenimiento iniciado",
             "Tu vehículo tardará un poco más", "Tu vehículo está listo"
         ];
         Assert.Equal(titles, notices.Select(n => n.GetProperty("title").GetString()).Reverse());
@@ -90,7 +90,7 @@ public class OrderFlowTests(WorkshopApi api)
     }
 
     [Fact]
-    public async Task Una_cotizacion_rechazada_vuelve_al_jefe_y_se_cotiza_otra_vez()
+    public async Task Una_factura_rechazada_vuelve_al_jefe_con_sus_repuestos_y_se_calcula_otra_vez()
     {
         var workshop = await Workshop.OpenAsync(api);
         var (customer, orderId) = await api.NewAppointmentAsync();
@@ -101,6 +101,9 @@ public class OrderFlowTests(WorkshopApi api)
         var rejected = await workshop.GetAsync(orderId);
         Assert.Equal(OrderStatusNames.UnderReview, rejected.Estado);
         Assert.Contains("Muy caro.", rejected.Descripcion);
+        var diagnosis = (await workshop.Chief.Client.GetAsync<List<JsonElement>>($"/api/ordenes/{orderId}/informes"))
+            .Last(r => r.GetProperty("esDiagnostico").GetBoolean());
+        Assert.Equal(1, Assert.Single(diagnosis.GetProperty("repuestos").EnumerateArray()).GetProperty("cantidad").GetInt32());
 
         await workshop.DiagnoseAsync(orderId, hours: 1);
         Assert.Equal(invoiceId, await workshop.QuoteAsync(orderId));

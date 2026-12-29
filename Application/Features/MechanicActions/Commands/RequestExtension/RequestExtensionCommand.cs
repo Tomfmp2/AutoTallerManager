@@ -30,8 +30,8 @@ public class RequestExtensionCommandHandler : IRequestHandler<RequestExtensionCo
 
     public async Task<Result> Handle(RequestExtensionCommand request, CancellationToken cancellationToken)
     {
-        if (request.ExtraHours <= 0)
-            return Result.Failure("Pide al menos una hora más.");
+        if (request.ExtraHours is < 1 or > WorkshopSchedule.MaxJobHours)
+            return Result.Failure($"Pide entre 1 y {WorkshopSchedule.MaxJobHours} horas más.");
         if (string.IsNullOrWhiteSpace(request.Reason))
             return Result.Failure("Escribe por qué hace falta más tiempo.");
 
@@ -46,7 +46,7 @@ public class RequestExtensionCommandHandler : IRequestHandler<RequestExtensionCo
             .OrderByDescending(r => r.CreatedAt)
             .FirstAsync(cancellationToken);
         diagnostic.EstimatedHours = (diagnostic.EstimatedHours ?? 0) + request.ExtraHours;
-        order.EstimatedDeliveryDate = (order.EstimatedDeliveryDate ?? DateTime.UtcNow).AddHours(request.ExtraHours);
+        order.EstimatedDeliveryDate = WorkshopSchedule.AddWorkingHours(order.EstimatedDeliveryDate ?? DateTime.UtcNow, request.ExtraHours);
 
         _context.ServiceOrderReports.Add(new ServiceOrderReport
         {

@@ -57,7 +57,7 @@ public class JefeApproveOrderCommandHandler : IRequestHandler<JefeApproveOrderCo
         if (parts.IsFailure)
             return parts;
 
-        // Una cotización rechazada vuelve a pasar por aquí: los repuestos anteriores se reemplazan.
+        // Una factura rechazada vuelve a pasar por aquí: los repuestos anteriores se reemplazan.
         order.ServiceOrderParts.Clear();
         foreach (var part in parts.Value)
             order.ServiceOrderParts.Add(part);
@@ -70,11 +70,15 @@ public class JefeApproveOrderCommandHandler : IRequestHandler<JefeApproveOrderCo
             MechanicId = request.JefeTallerId,
             ReportText = request.DiagnosticNotes,
             EstimatedHours = request.EstimatedDurationHours,
-            IsDiagnostic = true
+            IsDiagnostic = true,
+            // El informe guarda su propia lista: si el cliente rechaza la factura, el jefe corrige sobre ella.
+            ReportParts = parts.Value
+                .Select(p => new ServiceOrderReportPart { PartId = p.PartId, Quantity = p.Quantity, UnitPriceSnapshot = p.AppliedUnitPrice })
+                .ToList()
         });
 
         await _context.NotifyOwnerAsync(order, "Diagnóstico listo",
-            $"Terminamos de revisar tu vehículo {order.Vehicle!.DisplayName()}. En breve recibirás la cotización.", cancellationToken);
+            $"Terminamos de revisar tu vehículo {order.Vehicle!.DisplayName()}. En breve recibirás la factura.", cancellationToken);
         await _context.SaveChangesAsync(cancellationToken);
         return Result.Success();
     }

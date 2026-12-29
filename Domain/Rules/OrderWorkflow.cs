@@ -14,7 +14,7 @@ public static class OrderWorkflow
         [OrderStatusNames.Scheduled] = [OrderStatusNames.UnderReview, OrderStatusNames.Cancelled, OrderStatusNames.NoShow],
         [OrderStatusNames.UnderReview] = [OrderStatusNames.Diagnosed, OrderStatusNames.Cancelled],
         [OrderStatusNames.Diagnosed] = [OrderStatusNames.AwaitingApproval, OrderStatusNames.Cancelled],
-        // Si el cliente rechaza la cotización, el jefe de taller la revisa y se vuelve a cotizar.
+        // Si el cliente rechaza la factura, el jefe de taller revisa el diagnóstico y se genera otra.
         [OrderStatusNames.AwaitingApproval] = [OrderStatusNames.AwaitingPayment, OrderStatusNames.UnderReview, OrderStatusNames.Cancelled],
         [OrderStatusNames.AwaitingPayment] = [OrderStatusNames.InProgress, OrderStatusNames.Cancelled],
         [OrderStatusNames.InProgress] = [OrderStatusNames.Completed],

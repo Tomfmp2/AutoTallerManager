@@ -1,6 +1,7 @@
 using Application.Abstractions;
 using Application.Common;
 using Domain.Constants;
+using Domain.Rules;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -36,7 +37,7 @@ public class StartMaintenanceCommandHandler : IRequestHandler<StartMaintenanceCo
             .Select(r => r.EstimatedHours)
             .FirstOrDefaultAsync(cancellationToken);
         order.ActualStartDate = DateTime.UtcNow;
-        order.EstimatedDeliveryDate = order.ActualStartDate.Value.AddHours(hours ?? 1);
+        order.EstimatedDeliveryDate = WorkshopSchedule.AddWorkingHours(order.ActualStartDate.Value, hours ?? 1);
 
         await _context.NotifyOwnerAsync(order, "Mantenimiento iniciado",
             $"Ya estamos trabajando en tu vehículo {order.Vehicle!.DisplayName()}.", cancellationToken);

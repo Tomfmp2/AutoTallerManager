@@ -32,7 +32,7 @@ public class RejectInvoiceCommandHandler : IRequestHandler<RejectInvoiceCommand,
             return moved;
 
         invoice.PaymentStatus = InvoiceStatusNames.Rejected;
-        invoice.ServiceOrder!.AddObservation($"El cliente rechazó la cotización: {request.Reason.Trim()}");
+        invoice.ServiceOrder!.AddObservation($"El cliente rechazó la factura: {request.Reason.Trim()}");
         await _context.SaveChangesAsync(cancellationToken);
         return Result.Success();
     }

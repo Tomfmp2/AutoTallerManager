@@ -10,7 +10,8 @@ public class OrdenServicioDto
     public string Estado { get; set; } = null!;
 
     public int VehicleId { get; set; }
-    public string VehiclePlaca { get; set; } = null!;
+    /// <summary>Es null si el vehículo se registró sin placa.</summary>
+    public string? VehiclePlaca { get; set; }
     public string VehiculoNombre { get; set; } = null!;
     public string ClienteNombre { get; set; } = null!;
 
@@ -44,7 +45,7 @@ public class OrdenServicioDto
         NumeroOrden = order.Number(),
         Estado = order.OrderStatus!.Name,
         VehicleId = order.VehicleId,
-        VehiclePlaca = order.Vehicle!.DisplayName(),
+        VehiclePlaca = order.Vehicle!.LicensePlate,
         VehiculoNombre = order.Vehicle.ModelName(),
         ClienteNombre = order.Vehicle.CurrentOwner()?.Person.FullName() ?? string.Empty,
         TipoServicio = order.ServiceType!.Name,

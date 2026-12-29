@@ -24,8 +24,8 @@ public class Invoice : BaseEntity
     public ICollection<InvoiceDetail> Details { get; set; } = new List<InvoiceDetail>();
 
     /// <summary>
-    /// Cotiza la orden (mano de obra, repuestos e IVA) y la deja a la espera del cliente.
-    /// Si ya había una cotización, la reemplaza. La orden debe traer su servicio y sus repuestos.
+    /// Calcula la factura (mano de obra, repuestos e IVA) y la deja a la espera del cliente.
+    /// Si ya había una rechazada, la reemplaza. La orden debe traer su servicio y sus repuestos.
     /// </summary>
     public void Quote(ServiceOrder order, int hours)
     {

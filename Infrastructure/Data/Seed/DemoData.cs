@@ -99,7 +99,7 @@ internal class DemoData
             ("FRE-001", 1), ("LUB-004", 1));
         TakeParts(quoted, ("FRE-001", 1), ("LUB-004", 1));
         Quote(quoted, 3);
-        Notify(quoted, "Cotización lista", "La cotización de tu vehículo KTR482 espera tu aprobación.");
+        Notify(quoted, "Factura lista", "La factura de tu vehículo KTR482 espera tu aprobación.");
 
         var approved = Order(tracker, "Aire Acondicionado", OrderStatusNames.AwaitingPayment, Workday(-1, 10),
             "El aire no enfría.", reception);
@@ -115,7 +115,7 @@ internal class DemoData
         TakeParts(inProgress, ("TRA-001", 1), ("TRA-003", 2));
         Pay(Quote(inProgress, 5), 4);
         inProgress.ActualStartDate = DateTime.UtcNow.AddMinutes(-80);
-        inProgress.EstimatedDeliveryDate = inProgress.ActualStartDate.Value.AddHours(5);
+        inProgress.EstimatedDeliveryDate = WorkshopSchedule.AddWorkingHours(inProgress.ActualStartDate.Value, 5);
         Report(inProgress, camila, "Caja abajo y disco viejo afuera. El volante del motor está en buen estado.", DateTime.UtcNow.AddMinutes(-20));
 
         var completed = Order(mazda, "Alineación y Balanceo", OrderStatusNames.Completed, Workday(-1, 14),

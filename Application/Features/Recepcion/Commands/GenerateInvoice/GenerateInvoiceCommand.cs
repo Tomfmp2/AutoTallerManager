@@ -2,6 +2,7 @@ using Application.Abstractions;
 using Application.Common;
 using Domain.Constants;
 using Domain.Entities;
+using Domain.Rules;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -41,12 +42,12 @@ public class GenerateInvoiceCommandHandler : IRequestHandler<GenerateInvoiceComm
             .Select(r => r.EstimatedHours)
             .FirstOrDefaultAsync(cancellationToken) ?? 0;
 
-        // Cada orden tiene una sola factura: si el cliente rechazó la anterior, se vuelve a cotizar sobre la misma.
-        order.Invoice ??= new Invoice { InvoiceNumber = $"FAC-{DateTime.UtcNow:yyyyMMdd}-{order.Id:D6}" };
+        // Cada orden tiene una sola factura: si el cliente rechazó la anterior, se recalcula sobre la misma.
+        order.Invoice ??= new Invoice { InvoiceNumber = $"FAC-{WorkshopSchedule.ToLocal(DateTime.UtcNow):yyyyMMdd}-{order.Id:D6}" };
         order.Invoice.Quote(order, hours);
 
-        await _context.NotifyOwnerAsync(order, "Cotización lista",
-            $"La cotización de tu vehículo {order.Vehicle!.DisplayName()} espera tu aprobación.", cancellationToken);
+        await _context.NotifyOwnerAsync(order, "Factura lista",
+            $"La factura de tu vehículo {order.Vehicle!.DisplayName()} espera tu aprobación.", cancellationToken);
         await _context.SaveChangesAsync(cancellationToken);
         return Result<int>.Success(order.Invoice.Id);
     }

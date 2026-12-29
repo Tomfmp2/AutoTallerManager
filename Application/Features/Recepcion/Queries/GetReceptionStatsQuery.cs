@@ -8,8 +8,8 @@ using Microsoft.EntityFrameworkCore;
 namespace Application.Features.Recepcion.Queries;
 
 /// <param name="TodayAppointments">Citas de hoy que siguen en pie.</param>
-/// <param name="ToInvoice">Diagnósticos que esperan cotización.</param>
-/// <param name="ToCollect">Cotizaciones aprobadas que esperan el pago.</param>
+/// <param name="ToInvoice">Diagnósticos que esperan factura.</param>
+/// <param name="ToCollect">Facturas aprobadas que esperan el pago.</param>
 /// <param name="ToDeliver">Vehículos terminados que el cliente no ha recogido.</param>
 public record ReceptionStatsDto(
     int TodayAppointments, int PendingAppointments, int ToInvoice, int ToCollect, int InProgress, int ToDeliver, int TotalClients);
